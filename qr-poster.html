@@ -7,7 +7,7 @@
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #eee; display: flex; flex-direction: column; align-items: center; padding: 20px; }
         .no-print { background: white; padding: 15px; border-radius: 12px; margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-        .no-print input { padding: 8px 12px; border: 1px solid #ccc; border-radius: 8px; width: 250px; }
+        .no-print input { padding: 8px 12px; border: 1px solid #ccc; border-radius: 8px; width: 260px; }
         .no-print button { background: #2e7d32; color: white; border: none; padding: 8px 16px; border-radius: 8px; font-weight: bold; cursor: pointer; }
         .poster { width: 148mm; height: 210mm; background: white; border: 4px solid #2e7d32; border-radius: 20px; padding: 24px; text-align: center; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 4px 20px rgba(0,0,0,0.15); }
         .badge { background: #ff6f00; color: white; display: inline-block; padding: 6px 18px; border-radius: 20px; font-weight: 800; font-size: 13px; margin: 0 auto; }
@@ -50,8 +50,10 @@
 
     <script>
         const qrContainer = document.getElementById("qrcode");
-        // Автоматически берём адрес вашего сайта на GitHub Pages
-        const defaultUrl = window.location.href.replace("qr-poster.html", "");
+        const currentHref = window.location.href;
+        const defaultUrl = currentHref.startsWith("http") 
+            ? currentHref.replace("qr-poster.html", "") 
+            : "https://github.io";
         document.getElementById("siteUrl").value = defaultUrl;
 
         function updatePoster() {
