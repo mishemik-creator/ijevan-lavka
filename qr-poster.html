@@ -3,12 +3,6 @@
 <head>
     <meta charset="UTF-8">
     <title>Макет QR на прилавок</title>
-    <script>
-        var s = document.createElement('script');
-        s.src = "https://" + "https://cloudflare.com";
-        s.onload = function() { if (typeof updatePoster === "function") updatePoster(); };
-        document.head.appendChild(s);
-    </script>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #eee; display: flex; flex-direction: column; align-items: center; padding: 20px; }
         .no-print { background: white; padding: 15px; border-radius: 12px; margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
@@ -19,6 +13,7 @@
         h1 { color: #1b5e20; font-size: 25px; margin: 10px 0 6px; }
         .sub { font-size: 14px; color: #444; line-height: 1.4; }
         .qr-box { border: 3px dashed #2e7d32; border-radius: 18px; padding: 18px; margin: 10px auto; background: #f9fbf9; display: flex; justify-content: center; align-items: center; min-width: 226px; min-height: 226px; }
+        .qr-box svg { width: 190px; height: 190px; display: block; }
         .steps { text-align: left; background: #f0f4f0; padding: 14px 18px; border-radius: 14px; font-size: 13px; line-height: 1.6; color: #222; }
         .footer { font-size: 12px; color: #666; font-weight: 600; word-break: break-all; }
         @media print { body { background: none; padding: 0; } .no-print { display: none; } .poster { box-shadow: none; } }
@@ -39,9 +34,7 @@
             <div class="sub">Պատվիրեք թարմ միրգ և բանջարեղեն առանց հերթի<br>Заказывайте свежие овощи и фрукты без очереди</div>
         </div>
 
-        <div class="qr-box">
-            <div id="qrcode"></div>
-        </div>
+        <div class="qr-box" id="qrcode"></div>
 
         <div class="steps">
             <b>1.</b> Սկանավորեք QR կոդը հեռախոսով / <i>Наведите камеру на QR</i><br>
@@ -52,26 +45,109 @@
 
         <div class="footer" id="pLink">https://github.io</div>
     </div>
-
     <script>
-        const qrContainer = document.getElementById("qrcode");
-
-        function updatePoster() {
-            const url = document.getElementById("siteUrl").value.trim();
-            document.getElementById("pTitle").innerText = document.getElementById("shopTitle").value;
-            document.getElementById("pLink").innerText = url;
-            qrContainer.innerHTML = "";
-            if (typeof QRCode !== "undefined") {
-                new QRCode(qrContainer, {
-                    text: url,
-                    width: 190,
-                    height: 190,
-                    colorDark: "#1b5e20",
-                    colorLight: "#ffffff",
-                    correctLevel: QRCode.CorrectLevel.H
-                });
-            }
+    // Компактный автономный генератор QR-кода (работает без интернета и сторонних сайтов)
+    const QRGen = (function() {
+        const EXP = new Array(256), LOG = new Array(256);
+        for (let i = 0; i < 8; i++) EXP[i] = 1 << i;
+        for (let i = 8; i < 256; i++) EXP[i] = EXP[i - 4] ^ EXP[i - 5] ^ EXP[i - 6] ^ EXP[i - 8];
+        for (let i = 0; i < 255; i++) LOG[EXP[i]] = i;
+        function gexp(n) { while (n < 0) n += 255; while (n >= 256) n -= 255; return EXP[n]; }
+        function glog(n) { return LOG[n]; }
+        function Poly(num, shift) {
+            let off = 0; while (off < num.length && num[off] == 0) off++;
+            this.num = new Array(num.length - off + shift);
+            for (let i = 0; i < num.length - off; i++) this.num[i] = num[i + off];
+            this.get = i => this.num[i]; this.len = () => this.num.length;
+            this.mul = function(e) {
+                let n = new Array(this.len() + e.len() - 1).fill(0);
+                for (let i = 0; i < this.len(); i++) for (let j = 0; j < e.len(); j++) n[i + j] ^= gexp(glog(this.get(i)) + glog(e.get(j)));
+                return new Poly(n, 0);
+            };
+            this.mod = function(e) {
+                if (this.len() - e.len() < 0) return this;
+                let r = glog(this.get(0)) - glog(e.get(0)), n = this.num.slice();
+                for (let i = 0; i < e.len(); i++) n[i] ^= gexp(glog(e.get(i)) + r);
+                return new Poly(n, 0).mod(e);
+            };
         }
+        function rsPoly(ecLen) {
+            let a = new Poly([1], 0);
+            for (let i = 0; i < ecLen; i++) a = a.mul(new Poly([1, gexp(i)], 0));
+            return a;
+        }
+        return function(text) {
+            // Используем версию 4 (33x33 модуля, вмещает до 62 символов URL с коррекцией L)
+            const ver = 4, size = ver * 4 + 17, totalCodewords = 100, dataCap = 80, ecLen = 20;
+            let bytes = [];
+            for (let i = 0; i < text.length; i++) bytes.push(text.charCodeAt(i));
+            let bits = [];
+            function pushBits(val, len) { for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); }
+            pushBits(4, 4); pushBits(bytes.length, 8);
+            for (let b of bytes) pushBits(b, 8);
+            if (bits.length + 4 <= dataCap * 8) pushBits(0, 4);
+            while (bits.length % 8 != 0) bits.push(0);
+            let data = [];
+            for (let i = 0; i < bits.length; i += 8) {
+                let v = 0; for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j];
+                data.push(v);
+            }
+            let pad = [0xec, 0x11], pi = 0;
+            while (data.length < dataCap) { data.push(pad[pi % 2]); pi++; }
+            let rs = rsPoly(ecLen), raw = data.concat(new Array(ecLen).fill(0));
+            let modP = new Poly(raw, 0).mod(rs), ec = new Array(ecLen).fill(0);
+            for (let i = 0; i < modP.len(); i++) ec[ecLen - modP.len() + i] = modP.get(i);
+            let finalBytes = data.concat(ec);
+
+            let m = Array.from({ length: size }, () => new Array(size).fill(null));
+            function finder(r, c) {
+                for (let dr = -1; dr <= 7; dr++) for (let dc = -1; dc <= 7; dc++) {
+                    if (r + dr < 0 || size <= r + dr || c + dc < 0 || size <= c + dc) continue;
+                    m[r + dr][c + dc] = (0 <= dr && dr <= 6 && (dc == 0 || dc == 6)) || (0 <= dc && dc <= 6 && (dr == 0 || dr == 6)) || (2 <= dr && dr <= 4 && 2 <= dc && dc <= 4);
+                }
+            }
+            finder(0, 0); finder(size - 7, 0); finder(0, size - 7);
+            for (let r = 24; r <= 28; r++) for (let c = 24; c <= 28; c++) m[r][c] = (r == 24 || r == 28 || c == 24 || c == 28 || (r == 26 && c == 26));
+            for (let i = 8; i < size - 8; i++) { m[i][6] = (i % 2 == 0); m[6][i] = (i % 2 == 0); }
+            // Формат (уровень L, маска 0: 111011111000100)
+            let fmt = 0x77c4;
+            for (let i = 0; i < 15; i++) {
+                let mod = ((fmt >> i) & 1) == 1;
+                if (i < 6) m[i][8] = mod; else if (i < 8) m[i + 1][8] = mod; else m[size - 15 + i][8] = mod;
+                if (i < 8) m[8][size - i - 1] = mod; else if (i < 9) m[8][15 - i] = mod; else m[8][15 - i - 1] = mod;
+            }
+            m[size - 8][8] = true;
+
+            let inc = -1, row = size - 1, bitIdx = 0, byteIdx = 0;
+            for (let col = size - 1; col > 0; col -= 2) {
+                if (col == 6) col--;
+                while (true) {
+                    for (let c = 0; c < 2; c++) {
+                        if (m[row][col - c] === null) {
+                            let dark = byteIdx < finalBytes.length ? (((finalBytes[byteIdx] >>> (7 - bitIdx)) & 1) == 1) : false;
+                            if ((row + col - c) % 2 == 0) dark = !dark;
+                            m[row][col - c] = dark;
+                            bitIdx++; if (bitIdx == 8) { byteIdx++; bitIdx = 0; }
+                        }
+                    }
+                    row += inc;
+                    if (row < 0 || size <= row) { row -= inc; inc = -inc; break; }
+                }
+            }
+            let svg = `<svg viewBox="0 0 ${size + 4} ${size + 4}" xmlns="http://w3.org"><rect width="100%" height="100%" fill="#ffffff"/>`;
+            for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (m[r][c]) svg += `<rect x="${c + 2}" y="${r + 2}" width="1" height="1" fill="#1b5e20"/>`;
+            return svg + `</svg>`;
+        };
+    })();
+
+    function updatePoster() {
+        const url = document.getElementById("siteUrl").value.trim();
+        document.getElementById("pTitle").innerText = document.getElementById("shopTitle").value;
+        document.getElementById("pLink").innerText = url;
+        document.getElementById("qrcode").innerHTML = QRGen(url);
+    }
+
+    updatePoster();
     </script>
 </body>
 </html>
