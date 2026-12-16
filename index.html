@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Թարմ Մրգեր և Բանջարեղեն | Свежие Фрукты и Овощи</title>
+    <title>Առցանց Խանութ | Онлайн Витрина</title>
     <style>
         :root { --primary: #2e7d32; --accent: #ff6f00; --danger: #c62828; --bg: #f4f6f4; --card: #fff; --text: #222; --muted: #666; }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -25,11 +25,13 @@
         .item-name { font-weight: 700; font-size: 14px; margin-bottom: 3px; }
         .item-stock { font-size: 12px; color: var(--primary); margin-bottom: 4px; }
         .item-stock.zero { color: var(--danger); font-weight: 700; }
-        .item-price { font-size: 15px; font-weight: 800; margin-bottom: 8px; }
+        .item-price { font-size: 15px; font-weight: 800; margin-bottom: 6px; }
+        .quick-row { display: flex; gap: 4px; margin-bottom: 6px; }
+        .q-pill { flex: 1; font-size: 11px; padding: 4px 2px; border: 1px solid #d5e5d5; border-radius: 6px; background: #f8fbf8; cursor: pointer; font-weight: 600; color: #1b5e20; }
         .qty-controls { display: flex; align-items: center; justify-content: space-between; background: #f0f4f0; border-radius: 10px; padding: 4px; }
         .qty-btn { background: var(--primary); color: white; border: none; width: 30px; height: 30px; border-radius: 8px; font-size: 18px; font-weight: bold; cursor: pointer; }
         .qty-btn:disabled { background: #bbb; cursor: not-allowed; }
-        .qty-val { font-weight: 700; font-size: 13px; }
+        .qty-input { width: 54px; text-align: center; border: none; background: transparent; font-weight: 700; font-size: 13px; }
         .cart-bar { position: fixed; bottom: 16px; left: 16px; right: 16px; max-width: 818px; margin: 0 auto; background: var(--accent); color: white; padding: 14px 20px; border-radius: 16px; display: none; justify-content: space-between; align-items: center; box-shadow: 0 4px 16px rgba(255,111,0,0.4); cursor: pointer; z-index: 90; }
         .cart-bar.visible { display: flex; }
         .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; align-items: flex-end; justify-content: center; }
@@ -57,140 +59,76 @@
 </head>
 <body>
 <header>
-    <div>
-        <div class="shop-title" id="t-shopName">Թարմ Մրգեր և Բանջարեղեն</div>
-        <div class="shop-sub" id="t-shopSub">Առաքում և ինքնաբերում • Իջևան</div>
-    </div>
-    <div class="header-btns">
-        <button class="h-btn" onclick="loadData()">🔄</button>
-        <button class="h-btn" onclick="toggleLang()" id="langBtn">РУС</button>
-        <button class="h-btn" onclick="toggleAdminMode()" id="adminToggleBtn">🔐 Касса</button>
-    </div>
+    <div><div class="shop-title" id="t-shopName">Թարմ Մրգեր և Բանջարեղեն</div><div class="shop-sub" id="t-shopSub">Առաքում և ինքնաբերում • Իջևան</div></div>
+    <div class="header-btns"><button class="h-btn" onclick="loadData()">🔄</button><button class="h-btn" onclick="toggleLang()" id="langBtn">РУС</button><button class="h-btn" onclick="toggleAdminMode()" id="adminToggleBtn">🔐 Касса</button></div>
 </header>
-<div id="loader" class="loader">Загрузка свежих товаров и остатков...</div>
-<div id="storeView" style="display:none;">
-    <div class="controls">
-        <input type="text" class="search-input" id="searchInput" oninput="renderProducts()" placeholder="Որոնել ապրանք...">
-        <div class="categories">
-            <button class="cat-btn active" onclick="setCat('all', this)" id="t-catAll">Բոլորը</button>
-            <button class="cat-btn" onclick="setCat('fruit', this)" id="t-catFruit">Մրգեր</button>
-            <button class="cat-btn" onclick="setCat('veg', this)" id="t-catVeg">Բանջարեղեն</button>
-            <button class="cat-btn" onclick="setCat('greens', this)" id="t-catGreens">Կանաչեղեն</button>
-        </div>
-    </div>
-    <div class="grid" id="productGrid"></div>
-</div>
+<div id="loader" class="loader">Загрузка каталога и настроек...</div>
+<div id="storeView" style="display:none;"><div class="controls"><input type="text" class="search-input" id="searchInput" oninput="renderProducts()" placeholder="Որոնել ապրանք..."><div class="categories" id="categoryBar"></div></div><div class="grid" id="productGrid"></div></div>
 <div id="adminView">
-    <div class="admin-tabs">
-        <button class="tab-btn active" onclick="switchTab('pos', this)">🧾 Касса</button>
-        <button class="tab-btn" onclick="switchTab('stock', this)">📦 Склад/Брак</button>
-        <button class="tab-btn" onclick="switchTab('add', this)">➕ Товар</button>
-        <button class="tab-btn" onclick="switchTab('orders', this)">📋 Журнал</button>
-    </div>
+    <div class="admin-tabs"><button class="tab-btn active" onclick="switchTab('pos', this)">🧾 Касса</button><button class="tab-btn" onclick="switchTab('stock', this)">📦 Склад/Брак</button><button class="tab-btn" onclick="switchTab('add', this)">➕ Товар</button><button class="tab-btn" onclick="switchTab('orders', this)">📋 Журнал</button></div>
     <div id="tab-pos">
+        <div class="box"><input type="text" class="search-input" id="posSearch" oninput="renderPos()" placeholder="Поиск товара у прилавка..."><div id="posProductList" style="max-height: 220px; overflow-y: auto; margin-top: 8px;"></div></div>
         <div class="box">
-            <input type="text" class="search-input" id="posSearch" oninput="renderPos()" placeholder="Поиск товара у прилавка...">
-            <div id="posProductList" style="max-height: 220px; overflow-y: auto; margin-top: 8px;"></div>
-        </div>
-        <div class="box">
-            <h4 style="margin-bottom:8px;">Текущий чек (вес с весов, напр. 1.345):</h4>
-            <div id="posCartList"></div>
-            <div style="font-size:18px; font-weight:800; margin-top:10px; display:flex; justify-content:space-between;">
-                <span>К оплате:</span><span style="color:var(--primary);"><span id="posTotal">0</span> AMD</span>
-            </div>
-            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:10px; align-items:center;">
-                <input type="number" id="cashGiven" oninput="calcChange()" placeholder="Получено нал. (AMD)" style="padding:8px; border:1px solid #ccc; border-radius:8px;">
-                <div style="font-weight:700; font-size:14px;">Сдача: <span id="changeAmount" style="color:var(--accent);">0</span> AMD</div>
-            </div>
-            <div class="form-group" style="margin-top:8px;">
-                <select id="posPayType">
-                    <option value="Наличные (Лавка)">Оплата: Наличные в кассу</option>
-                    <option value="Перевод по номеру (Лавка)">Оплата: Перевод по номеру телефона</option>
-                </select>
-            </div>
+            <h4 style="margin-bottom:8px;">Текущий чек (вес с весов, напр. 1.345):</h4><div id="posCartList"></div>
+            <div style="font-size:18px; font-weight:800; margin-top:10px; display:flex; justify-content:space-between;"><span>К оплате:</span><span style="color:var(--primary);"><span id="posTotal">0</span> AMD</span></div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:10px; align-items:center;"><input type="number" id="cashGiven" oninput="calcChange()" placeholder="Получено нал. (AMD)" style="padding:8px; border:1px solid #ccc; border-radius:8px;"><div style="font-weight:700; font-size:14px;">Сдача: <span id="changeAmount" style="color:var(--accent);">0</span> AMD</div></div>
+            <div class="form-group" style="margin-top:8px;"><select id="posPayType"><option value="Наличные (Лавка)">Оплата: Наличные в кассу</option><option value="Перевод по номеру (Лавка)">Оплата: Перевод по номеру телефона</option></select></div>
             <button class="btn green-btn" onclick="submitPosOrder()">✅ Оплата получена (Пробить чек)</button>
         </div>
     </div>
     <div id="tab-stock" style="display:none;"><div id="stockManageList"></div></div>
     <div id="tab-add" style="display:none;" class="box">
         <h4 style="margin-bottom:10px;">Добавить новую карточку товара</h4>
-        <div class="form-group"><label>Категория</label><select id="newCat"><option value="fruit">Фрукты</option><option value="veg">Овощи</option><option value="greens">Зелень</option></select></div>
-        <div class="form-group"><label>Название (Армянский)</label><input type="text" id="newHy" placeholder="Օր․՝ Դեղձ"></div>
-        <div class="form-group"><label>Название (Русский)</label><input type="text" id="newRu" placeholder="Напр.: Персики"></div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-            <div class="form-group"><label>Цена продажи (AMD)</label><input type="number" id="newPrice" placeholder="800"></div>
-            <div class="form-group"><label>Себестоимость (AMD)</label><input type="number" id="newCost" placeholder="550"></div>
-        </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-            <div class="form-group"><label>Единица</label><select id="newUnit"><option value="kg">Кг (весовой)</option><option value="pcs">Шт (штучный)</option></select></div>
-            <div class="form-group"><label>Начальный остаток</label><input type="number" id="newStock" placeholder="20"></div>
-        </div>
+        <div class="form-group"><label>Категория (Арм / Рус)</label><input type="text" id="newCat" list="catSuggestions" value="Մրգեր / Фрукты"><datalist id="catSuggestions"></datalist></div>
+        <div class="form-group"><label>Название (Армянский)</label><input type="text" id="newHy" placeholder="Օր․՝ Խաղող"></div>
+        <div class="form-group"><label>Название (Русский)</label><input type="text" id="newRu" placeholder="Напр.: Виноград"></div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"><div class="form-group"><label>Цена продажи (AMD)</label><input type="number" id="newPrice" placeholder="800"></div><div class="form-group"><label>Себестоимость (AMD)</label><input type="number" id="newCost" placeholder="550"></div></div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"><div class="form-group"><label>Единица</label><select id="newUnit"><option value="kg">Кг (весовой)</option><option value="pcs">Шт (штучный)</option></select></div><div class="form-group"><label>Начальный остаток</label><input type="number" id="newStock" placeholder="20"></div></div>
         <div class="form-group"><label>Ссылка на фото (необязательно)</label><input type="text" id="newImg" placeholder="https://..."></div>
         <button class="btn green-btn" onclick="addNewProduct()">Сохранить товар в базу</button>
     </div>
     <div id="tab-orders" style="display:none;"><div id="ordersHistoryList"></div></div>
 </div>
-
-<div class="cart-bar" id="cartBar" onclick="openModal()">
-    <div><span id="t-cartLabel">Զամբյուղ</span> (<span id="cartCount">0</span>)</div>
-    <div style="font-weight: 800; font-size: 17px;"><span id="cartTotal">0</span> AMD →</div>
-</div>
-
+<div class="cart-bar" id="cartBar" onclick="openModal()"><div><span id="t-cartLabel">Զամբյուղ</span> (<span id="cartCount">0</span>)</div><div style="font-weight: 800; font-size: 17px;"><span id="cartTotal">0</span> AMD →</div></div>
 <div class="modal" id="orderModal">
     <div class="modal-content">
-        <div class="modal-header">
-            <h3 id="t-orderTitle">Ձեր պատվերը</h3>
-            <button class="close-btn" onclick="closeModal()">×</button>
-        </div>
+        <div class="modal-header"><h3 id="t-orderTitle">Ձեր պատվերը</h3><button class="close-btn" onclick="closeModal()">×</button></div>
         <div id="orderItemsList" style="margin-bottom:12px;"></div>
-        <div style="font-weight: 800; font-size: 18px; text-align: right; margin-bottom: 14px;">
-            <span id="t-totalLabel">Ընդամենը՝</span> <span id="modalTotal">0</span> AMD
-        </div>
+        <div style="font-weight: 800; font-size: 18px; text-align: right; margin-bottom: 14px;"><span id="t-totalLabel">Ընդամենը՝</span> <span id="modalTotal">0</span> AMD</div>
         <div class="form-group"><label id="t-nameLabel">Ձեր անունը</label><input type="text" id="custName" placeholder="Արմեն"></div>
-        <div class="form-group"><label id="t-deliveryLabel">Ստացման եղանակը</label>
-            <select id="deliveryType" onchange="toggleDeliveryField()">
-                <option value="pickup" id="t-pickup">Ինքնաբերում խանութից</option>
-                <option value="delivery" id="t-delivery">Առաքում (Իջևան)</option>
-            </select>
-        </div>
-        <div class="form-group"><label id="t-addressLabel">Հեռախոսահամար (կապի համար)</label><input type="text" id="custAddress" placeholder="094-XX-XX-XX"></div>
-        <div class="form-group"><label id="t-payLabel">Վճարման եղանակ (ստանալիս)</label>
-            <select id="paymentType" onchange="togglePayInfo()">
-                <option value="cash" id="t-cash">Կանխիկ (ստանալիս)</option>
-                <option value="card" id="t-card">Փոխանցում հեռախոսահամարով (Idram / Telcell / Քարտ)</option>
-            </select>
-        </div>
+        <div class="form-group"><label id="t-deliveryLabel">Ստացման եղանակը</label><select id="deliveryType" onchange="onDeliveryChange()"><option value="pickup" id="t-pickup">Ինքնաբերում խանութից (0 AMD)</option><option value="delivery" id="t-delivery">Առաքում</option></select></div>
+        <div class="form-group"><label id="t-addressLabel">Հեռախոսահամար</label><input type="text" id="custAddress" placeholder="094-XX-XX-XX"></div>
+        <div class="form-group"><label id="t-payLabel">Վճարման եղանակ (ստանալիս)</label><select id="paymentType" onchange="togglePayInfo()"><option value="cash" id="t-cash">Կանխիկ (ստանալիս)</option><option value="card" id="t-card">Փոխանցում հեռախոսահամարով (Idram / Telcell / Քարտ)</option></select></div>
         <div class="pay-info-box" id="payInfoBox"></div>
-        <div class="messenger-btns">
-            <button class="btn tg-btn" id="btnTgSend" onclick="sendOnlineOrder('tg')">Telegram</button>
-            <button class="btn vb-btn" id="btnVbSend" onclick="sendOnlineOrder('vb')">Viber</button>
-        </div>
+        <div class="messenger-btns"><button class="btn tg-btn" onclick="sendOnlineOrder('tg')">Telegram</button><button class="btn vb-btn" onclick="sendOnlineOrder('vb')">Viber</button></div>
     </div>
 </div>
 <script>
-    const SHOP_CONFIG = {
-        apiUrl: "https://script.google.com/macros/s/AKfycbwTizKETNaj80gSsadWnb8jNxC4HjpHDzLF0smpBOIJRqT1j81Dt_I19PzFug4gaHmeAA/exec",
-        telegramUsername: "Shimnatur",
-        viberPhone: "+37493493539",
-        transferPhone: "094-58-95-57",
-        transferRecipient: "Արմեն Ա. / Армен А."
+    const API_URL = "https://script.google.com/macros/s/AKfycbwTizKETNaj80gSsadWnb8jNxC4HjpHDzLF0smpBOIJRqT1j81Dt_I19PzFug4gaHmeAA/exec";
+
+    let SHOP_CFG = {
+        shopNameHy: "Թարմ Մրգեր և Բանջարեղեն", shopNameRu: "Свежие Фрукты и Овощи",
+        shopSubHy: "Առաքում և ինքնաբերում • Իջևան", shopSubRu: "Доставка и самовывоз • Иджеван",
+        themeColor: "#2e7d32", deliveryCost: 500,
+        telegramUsername: "Shimnatur", viberPhone: "+37494000000",
+        transferPhone: "094-XX-XX-XX", transferRecipient: "Արմեն Ա."
     };
 
     const i18n = {
         hy: {
-            shopName: "Թարմ Մրգեր և Բանջարեղեն", shopSub: "Առաքում և ինքնաբերում • Իջևան", search: "Որոնել ապրանք...",
-            catAll: "Բոլորը", catFruit: "Մրգեր", catVeg: "Բանջարեղեն", catGreens: "Կանաչեղեն",
-            kg: "կգ", pcs: "հատ", stock: "Առկա է՝", out: "Վերջացել է", cartLabel: "Զամբյուղ", orderTitle: "Ձեր պատվերը", totalLabel: "Ընդամենը՝",
-            nameLabel: "Ձեր անունը", deliveryLabel: "Ստացման եղանակը", pickup: "Ինքնաբերում խանութից", delivery: "Առաքում (Իջևան)",
-            payLabel: "Վճարման եղանակ (ստանալիս)", cash: "Կանխիկ (ստանալիս)", card: "Փոխանցում հեռախոսահամարով (Idram / Telcell / Քարտ)",
+            search: "Որոնել ապրանք...", catAll: "Բոլորը", kg: "կգ", pcs: "հատ", stock: "Առկա է՝", out: "Վերջացել է",
+            cartLabel: "Զամբյուղ", orderTitle: "Ձեր պատվերը", totalLabel: "Ընդամենը՝", nameLabel: "Ձեր անունը",
+            deliveryLabel: "Ստացման եղանակը", pickup: "Ինքնաբերում խանութից (0 AMD)", delivery: "Առաքում",
+            payLabel: "Վճարման եղանակ (ստանալիս)", cash: "Կանխիկ (ստանալիս)",
+            card: "Փոխանցում հեռախոսահամարով (Idram / Telcell / Քարտ)",
             transferHint: "Փոխանցման համար (ստանալիս)՝", btnLang: "РУС"
         },
         ru: {
-            shopName: "Свежие Фрукты и Овощи", shopSub: "Доставка и самовывоз • Иджеван", search: "Поиск товара...",
-            catAll: "Все", catFruit: "Фрукты", catVeg: "Овощи", catGreens: "Зелень",
-            kg: "кг", pcs: "шт", stock: "В наличии:", out: "Закончилось", cartLabel: "Корзина", orderTitle: "Ваш заказ", totalLabel: "Итого:",
-            nameLabel: "Ваше имя", deliveryLabel: "Способ получения", pickup: "Самовывоз из лавки", delivery: "Доставка (Иджеван)",
-            payLabel: "Оплата при получении", cash: "Наличными при получении", card: "Переводом по номеру телефона (Idram / Telcell / Карта)",
+            search: "Поиск товара...", catAll: "Все", kg: "кг", pcs: "шт", stock: "В наличии:", out: "Закончилось",
+            cartLabel: "Корзина", orderTitle: "Ваш заказ", totalLabel: "Итого:", nameLabel: "Ваше имя",
+            deliveryLabel: "Способ получения", pickup: "Самовывоз из лавки (0 AMD)", delivery: "Доставка",
+            payLabel: "Оплата при получении", cash: "Наличными при получении",
+            card: "Переводом по номеру телефона (Idram / Telcell / Карта)",
             transferHint: "Номер для перевода при получении:", btnLang: "ՀԱՅ"
         }
     };
@@ -198,56 +136,77 @@
     let products = new Array(), orders = new Array(), lang = 'hy', currentCat = 'all', cart = {}, posCart = {}, adminPin = "";
     function roundAMD(val) { return Math.round(val / 10) * 10; }
 
+    function formatCatLabel(rawCat) {
+        const parts = String(rawCat).split("/");
+        if (parts.length < 2) return rawCat;
+        return lang === 'hy' ? parts[0].trim() : parts[1].trim();
+    }
+
     async function loadData() {
         document.getElementById('loader').style.display = 'block';
         try {
-            const res = await fetch(SHOP_CONFIG.apiUrl);
+            const res = await fetch(API_URL);
             const data = await res.json();
+            if (data.config) Object.assign(SHOP_CFG, data.config);
+            if (SHOP_CFG.themeColor) document.documentElement.style.setProperty('--primary', SHOP_CFG.themeColor);
             products = data.products || new Array();
             orders = data.orders || new Array();
             document.getElementById('loader').style.display = 'none';
             if (!adminPin) document.getElementById('storeView').style.display = 'block';
+            applyTexts();
+            renderCategories();
             renderProducts();
             if (adminPin) { renderPos(); renderStockManage(); renderOrdersHistory(); }
         } catch (e) {
-            document.getElementById('loader').innerText = "Ошибка загрузки базы. Проверьте apiUrl в коде.";
+            document.getElementById('loader').innerText = "Ошибка загрузки базы. Проверьте API_URL в коде.";
         }
     }
 
     async function postApi(payload) {
-        await fetch(SHOP_CONFIG.apiUrl, {
-            method: "POST",
-            mode: "no-cors",
+        await fetch(API_URL, {
+            method: "POST", mode: "no-cors",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify(payload)
         });
         return { ok: true };
     }
-    function toggleLang() {
-        lang = lang === 'hy' ? 'ru' : 'hy';
+    function applyTexts() {
         const t = i18n[lang];
+        const delivFee = Number(SHOP_CFG.deliveryCost) || 0;
         document.getElementById('langBtn').innerText = t.btnLang;
-        document.getElementById('t-shopName').innerText = t.shopName;
-        document.getElementById('t-shopSub').innerText = t.shopSub;
+        document.getElementById('t-shopName').innerText = lang === 'hy' ? SHOP_CFG.shopNameHy : SHOP_CFG.shopNameRu;
+        document.getElementById('t-shopSub').innerText = lang === 'hy' ? SHOP_CFG.shopSubHy : SHOP_CFG.shopSubRu;
         document.getElementById('searchInput').placeholder = t.search;
-        document.getElementById('t-catAll').innerText = t.catAll;
-        document.getElementById('t-catFruit').innerText = t.catFruit;
-        document.getElementById('t-catVeg').innerText = t.catVeg;
-        document.getElementById('t-catGreens').innerText = t.catGreens;
         document.getElementById('t-cartLabel').innerText = t.cartLabel;
         document.getElementById('t-orderTitle').innerText = t.orderTitle;
         document.getElementById('t-totalLabel').innerText = t.totalLabel;
         document.getElementById('t-nameLabel').innerText = t.nameLabel;
         document.getElementById('t-deliveryLabel').innerText = t.deliveryLabel;
         document.getElementById('t-pickup').innerText = t.pickup;
-        document.getElementById('t-delivery').innerText = t.delivery;
+        document.getElementById('t-delivery').innerText = t.delivery + " (+" + delivFee + " AMD)";
         document.getElementById('t-payLabel').innerText = t.payLabel;
         document.getElementById('t-cash').innerText = t.cash;
         document.getElementById('t-card').innerText = t.card;
         toggleDeliveryField();
         togglePayInfo();
-        renderProducts();
     }
+
+    function toggleLang() { lang = lang === 'hy' ? 'ru' : 'hy'; applyTexts(); renderCategories(); renderProducts(); }
+
+    function renderCategories() {
+        const bar = document.getElementById('categoryBar');
+        const sug = document.getElementById('catSuggestions');
+        const uniqueCats = Array.from(new Set(products.map(p => p.cat)));
+        bar.innerHTML = '<button class="cat-btn ' + (currentCat === 'all' ? 'active' : '') + '" onclick="setCat(\'all\')">' + i18n[lang].catAll + '</button>';
+        sug.innerHTML = '';
+        uniqueCats.forEach(c => {
+            const active = currentCat === c ? 'active' : '';
+            bar.innerHTML += '<button class="cat-btn ' + active + '" onclick="setCat(\'' + c.replace(/'/g, "\\'") + '\')">' + formatCatLabel(c) + '</button>';
+            sug.innerHTML += '<option value="' + c + '">';
+        });
+    }
+
+    function setCat(cat) { currentCat = cat; renderCategories(); renderProducts(); }
 
     function toggleDeliveryField() {
         const isPickup = document.getElementById('deliveryType').value === 'pickup';
@@ -262,23 +221,17 @@
         }
     }
 
+    function onDeliveryChange() { toggleDeliveryField(); openModal(); }
+
     function togglePayInfo() {
         const box = document.getElementById('payInfoBox');
-        const t = i18n[lang];
         if (document.getElementById('paymentType').value === 'card') {
             box.style.display = 'block';
-            box.innerHTML = "<b>" + t.transferHint + "</b><br>📱 <b>" + SHOP_CONFIG.transferPhone + "</b> (" + SHOP_CONFIG.transferRecipient + ")";
+            box.innerHTML = "<b>" + i18n[lang].transferHint + "</b><br>📱 <b>" + SHOP_CFG.transferPhone + "</b> (" + SHOP_CFG.transferRecipient + ")";
         } else { box.style.display = 'none'; }
     }
 
-    function setCat(cat, btn) {
-        currentCat = cat;
-        document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        renderProducts();
-    }
-
-        function updateQty(id, delta) {
+    function updateQty(id, delta) {
         const prod = products.find(p => p.id == id);
         const step = prod.unit === 'kg' ? 0.1 : 1;
         const change = delta > 0 ? step : -step;
@@ -308,21 +261,15 @@
         .forEach(p => {
             const qty = cart[p.id] || 0, unitLabel = t[p.unit], isOut = p.stock <= 0;
             const quickBtns = (p.unit === 'kg' && !isOut)
-                ? '<div style="display:flex;gap:4px;margin-bottom:6px;">' +
-                  '<button onclick="setExactQty(' + p.id + ', 0.25)" style="flex:1;font-size:11px;padding:3px;border:1px solid #ddd;border-radius:6px;background:#fff;cursor:pointer;">250г</button>' +
-                  '<button onclick="setExactQty(' + p.id + ', 0.5)" style="flex:1;font-size:11px;padding:3px;border:1px solid #ddd;border-radius:6px;background:#fff;cursor:pointer;">0.5' + unitLabel + '</button>' +
-                  '<button onclick="setExactQty(' + p.id + ', 1)" style="flex:1;font-size:11px;padding:3px;border:1px solid #ddd;border-radius:6px;background:#fff;cursor:pointer;">1' + unitLabel + '</button>' +
-                  '</div>'
+                ? '<div class="quick-row"><button class="q-pill" onclick="setExactQty(' + p.id + ', 0.25)">250գ</button><button class="q-pill" onclick="setExactQty(' + p.id + ', 0.5)">0.5' + unitLabel + '</button><button class="q-pill" onclick="setExactQty(' + p.id + ', 1)">1' + unitLabel + '</button></div>'
                 : '';
             const card = document.createElement('div');
             card.className = 'card' + (isOut ? ' out' : '');
-            card.innerHTML = '<div><img class="prod-img" src="' + p.img + '" alt=""><div class="item-name">' + p[lang] + '</div><div class="item-stock ' + (isOut ? 'zero' : '') + '">' + (isOut ? t.out : t.stock + ' ' + p.stock + ' ' + unitLabel) + '</div><div class="item-price">' + p.price + ' AMD / ' + unitLabel + '</div>' + quickBtns + '</div><div class="qty-controls"><button class="qty-btn" onclick="updateQty(' + p.id + ', -1)" ' + (qty === 0 ? 'disabled' : '') + '>−</button><input type="number" step="0.1" value="' + qty + '" onchange="setExactQty(' + p.id + ', this.value)" style="width:52px;text-align:center;border:none;background:transparent;font-weight:700;font-size:13px;" ' + (isOut ? 'disabled' : '') + '><button class="qty-btn" onclick="updateQty(' + p.id + ', 1)" ' + (isOut || qty >= p.stock ? 'disabled' : '') + '>+</button></div>';
+            card.innerHTML = '<div><img class="prod-img" src="' + p.img + '" alt=""><div class="item-name">' + p[lang] + '</div><div class="item-stock ' + (isOut ? 'zero' : '') + '">' + (isOut ? t.out : t.stock + ' ' + p.stock + ' ' + unitLabel) + '</div><div class="item-price">' + p.price + ' AMD / ' + unitLabel + '</div>' + quickBtns + '</div><div class="qty-controls"><button class="qty-btn" onclick="updateQty(' + p.id + ', -1)" ' + (qty === 0 ? 'disabled' : '') + '>−</button><input type="number" step="0.1" class="qty-input" value="' + qty + '" onchange="setExactQty(' + p.id + ', this.value)" ' + (isOut ? 'disabled' : '') + '><button class="qty-btn" onclick="updateQty(' + p.id + ', 1)" ' + (isOut || qty >= p.stock ? 'disabled' : '') + '>+</button></div>';
             grid.appendChild(card);
         });
     }
 
-
-    
     function updateCartBar() {
         let total = 0, itemsCount = Object.keys(cart).length;
         for (let id in cart) total += products.find(item => item.id == id).price * cart[id];
@@ -333,6 +280,8 @@
 
     function openModal() {
         const list = document.getElementById('orderItemsList'), t = i18n[lang];
+        const isDelivery = document.getElementById('deliveryType').value === 'delivery';
+        const delivFee = isDelivery ? (Number(SHOP_CFG.deliveryCost) || 0) : 0;
         list.innerHTML = '';
         let total = 0;
         for (let id in cart) {
@@ -340,7 +289,8 @@
             total += sum;
             list.innerHTML += '<div class="order-row"><span>' + p[lang] + ' (' + cart[id] + ' ' + t[p.unit] + ')</span><b>' + sum + ' AMD</b></div>';
         }
-        document.getElementById('modalTotal').innerText = roundAMD(total);
+        if (delivFee > 0) list.innerHTML += '<div class="order-row"><span>' + t.delivery + '</span><b>' + delivFee + ' AMD</b></div>';
+        document.getElementById('modalTotal').innerText = roundAMD(total + delivFee);
         toggleDeliveryField();
         togglePayInfo();
         document.getElementById('orderModal').classList.add('open');
@@ -352,33 +302,28 @@
         const t = i18n[lang];
         const name = document.getElementById('custName').value || 'Клиент';
         const addr = document.getElementById('custAddress').value || '-';
-        const deliv = document.getElementById('deliveryType').value === 'pickup' ? t.pickup : t.delivery;
+        const isDelivery = document.getElementById('deliveryType').value === 'delivery';
+        const delivFee = isDelivery ? (Number(SHOP_CFG.deliveryCost) || 0) : 0;
+        const delivText = isDelivery ? (t.delivery + " (+" + delivFee + " AMD)") : t.pickup;
         const pay = document.getElementById('paymentType').value === 'cash' ? t.cash : t.card;
-        
-        let itemsArr = new Array();
-        let text = "🛒 " + t.orderTitle + ":\n";
-        let total = 0;
+        let itemsArr = new Array(), text = "🛒 " + t.orderTitle + ":\n", total = 0;
         for (let id in cart) {
-            const p = products.find(item => item.id == id);
-            const sum = roundAMD(p.price * cart[id]);
+            const p = products.find(item => item.id == id), sum = roundAMD(p.price * cart[id]);
             total += sum;
             itemsArr.push({ id: p.id, name: p.ru, qty: cart[id], unit: p.unit });
             text += "• " + p[lang] + " — " + cart[id] + " " + t[p.unit] + " (" + sum + " AMD)\n";
         }
-        total = roundAMD(total);
-        text += "\n💰 " + t.totalLabel + " " + total + " AMD\n👤 " + name + "\n📍 " + deliv + ": " + addr + "\n💳 " + pay;
+        if (delivFee > 0) text += "• " + t.delivery + " — " + delivFee + " AMD\n";
+        total = roundAMD(total + delivFee);
+        text += "\n💰 " + t.totalLabel + " " + total + " AMD\n👤 " + name + "\n📍 " + delivText + ": " + addr + "\n💳 " + pay;
 
-        postApi({ action: "create_order", type: "Онлайн", client: name + " | " + deliv + ": " + addr, payment: pay, items: itemsArr });
-
+        postApi({ action: "create_order", type: "Онлайн", client: name + " | " + delivText + ": " + addr, payment: pay, deliveryFee: delivFee, items: itemsArr });
         cart = {}; closeModal(); updateCartBar();
 
         const encoded = encodeURIComponent(text);
-        let url = "";
-        if (messenger === 'tg') {
-            url = "https://t.me" + "/" + SHOP_CONFIG.telegramUsername + "?text=" + encoded;
-        } else {
-            url = "viber://chat?number=" + encodeURIComponent(SHOP_CONFIG.viberPhone) + "&text=" + encoded;
-        }
+        let url = (messenger === 'tg')
+            ? ("https://t.me" + "/" + SHOP_CFG.telegramUsername + "?text=" + encoded)
+            : ("viber://chat?number=" + encodeURIComponent(SHOP_CFG.viberPhone) + "&text=" + encoded);
         window.location.href = url;
     }
     function toggleAdminMode() {
@@ -425,24 +370,14 @@
         list.innerHTML = '';
         products.filter(p => p.ru.toLowerCase().includes(q) || p.hy.toLowerCase().includes(q)).forEach(p => {
             const resQty = resMap[p.id] || 0;
-            const resBadge = resQty > 0 ? ' <span style="color:#c62828;font-weight:700;">(🔒 Резерв: ' + resQty + ' ' + p.unit + ')</span>' : '';
+            const resBadge = resQty > 0 ? ' <span style="color:#c62828;font-weight:700;">(🔒 Бронь: ' + resQty + ' ' + p.unit + ')</span>' : '';
             list.innerHTML += '<div class="pos-item"><div><b>' + p.ru + '</b> <small>(' + p.price + ' AMD/' + p.unit + ', ост: ' + p.stock + ')</small>' + resBadge + '</div><button class="qty-btn" onclick="addToPos(' + p.id + ')">+</button></div>';
         });
         renderPosCart();
     }
 
-
-
-    function addToPos(id) {
-        posCart[id] = posCart[id] ? Math.round((posCart[id] + 1) * 1000) / 1000 : 1;
-        renderPosCart();
-    }
-
-    function setPosQty(id, val) {
-        const v = parseFloat(val);
-        if (!v || v <= 0) delete posCart[id]; else posCart[id] = v;
-        renderPosCart();
-    }
+    function addToPos(id) { posCart[id] = posCart[id] ? Math.round((posCart[id] + 1) * 1000) / 1000 : 1; renderPosCart(); }
+    function setPosQty(id, val) { const v = parseFloat(val); if (!v || v <= 0) delete posCart[id]; else posCart[id] = v; renderPosCart(); }
 
     function renderPosCart() {
         const box = document.getElementById('posCartList');
@@ -473,7 +408,7 @@
         await postApi({ action: "create_order", type: "Офлайн (Лавка)", client: "Покупатель у прилавка", payment: document.getElementById('posPayType').value, items: itemsArr });
         posCart = {}; document.getElementById('cashGiven').value = "";
         alert("✅ Продажа проведена, остатки обновлены!");
-        setTimeout(loadData, 1000);
+        setTimeout(loadData, 1500);
     }
 
     function renderStockManage() {
@@ -486,14 +421,14 @@
 
     async function updateItem(id) {
         await postApi({ action: "update_product", pin: adminPin, id, price: document.getElementById('pr_' + id).value, stock: document.getElementById('st_' + id).value });
-        alert("Обновлено!"); setTimeout(loadData, 1000);
+        alert("Обновлено!"); setTimeout(loadData, 1500);
     }
 
     async function writeOffItem(id) {
         const qty = document.getElementById('wo_qty_' + id).value;
         if (!qty || qty <= 0) return alert("Укажите количество");
         await postApi({ action: "write_off", pin: adminPin, id, qty, reason: document.getElementById('wo_rsn_' + id).value });
-        alert("Списание зафиксировано в убытках."); setTimeout(loadData, 1000);
+        alert("Списание зафиксировано в убытках."); setTimeout(loadData, 1500);
     }
 
     async function addNewProduct() {
@@ -504,24 +439,37 @@
             unit: document.getElementById('newUnit').value, stock: document.getElementById('newStock').value, img: document.getElementById('newImg').value
         };
         if (!payload.hy || !payload.ru || !payload.price) return alert("Заполните названия и цену!");
-        await postApi(payload); alert("Товар добавлен!"); setTimeout(loadData, 1000);
+        await postApi(payload);
+        document.getElementById('newHy').value = ""; document.getElementById('newRu').value = "";
+        document.getElementById('newPrice').value = ""; document.getElementById('newCost').value = "";
+        document.getElementById('newStock').value = ""; document.getElementById('newImg').value = "";
+        alert("✅ Товар добавлен!");
+        setTimeout(loadData, 1800);
     }
 
     function renderOrdersHistory() {
         const box = document.getElementById('ordersHistoryList');
         box.innerHTML = '';
         orders.forEach(o => {
-            const canCancel = o.type === "Онлайн" && o.status === "Новый";
+            const isPending = o.status === "Ожидает оплаты";
             const color = o.profit >= 0 ? 'green' : 'red';
-            const btnHtml = canCancel ? '<button class="btn red-btn" style="width:auto;padding:6px 10px;font-size:12px;" onclick="cancelOrder(\'' + o.orderId + '\')">Отменить</button>' : '<span>' + o.status + '</span>';
-            box.innerHTML += '<div class="box"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><b>' + o.orderId + ' (' + o.type + ')</b><span>' + o.date + '</span></div><div style="font-size:13px;color:var(--muted);margin-bottom:4px;">' + o.client + ' • ' + o.payment + '</div><div style="display:flex;justify-content:space-between;align-items:center;"><span>Сумма: <b>' + o.total + ' AMD</b> | Прибыль: <b style="color:' + color + '">' + o.profit + ' AMD</b></span>' + btnHtml + '</div></div>';
+            let btns = '<span style="font-weight:700;">' + o.status + '</span>';
+            if (isPending) {
+                btns = '<div style="display:flex;gap:6px;"><button class="btn green-btn" style="width:auto;padding:6px 10px;font-size:12px;" onclick="confirmOrder(\'' + o.orderId + '\')">💰 Оплачено</button><button class="btn red-btn" style="width:auto;padding:6px 10px;font-size:12px;" onclick="cancelOrder(\'' + o.orderId + '\')">✕ Отмена</button></div>';
+            }
+            box.innerHTML += '<div class="box"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><b>' + o.orderId + ' (' + o.type + ')</b><span>' + o.date + '</span></div><div style="font-size:13px;color:var(--muted);margin-bottom:4px;">' + o.client + ' • ' + o.payment + '</div><div style="display:flex;justify-content:space-between;align-items:center;"><span>Сумма: <b>' + o.total + ' AMD</b> | Прибыль: <b style="color:' + color + '">' + o.profit + ' AMD</b></span>' + btns + '</div></div>';
         });
     }
 
+    async function confirmOrder(orderId) {
+        await postApi({ action: "confirm_order", pin: adminPin, orderId });
+        alert("💰 Оплата подтверждена, остаток списан!"); setTimeout(loadData, 1500);
+    }
+
     async function cancelOrder(orderId) {
-        if (!confirm("Отменить заказ и вернуть товар на склад?")) return;
+        if (!confirm("Отменить заказ?")) return;
         await postApi({ action: "cancel_order", pin: adminPin, orderId });
-        alert("Заказ отменён, остаток возвращён!"); setTimeout(loadData, 1000);
+        alert("Заказ отменён!"); setTimeout(loadData, 1500);
     }
 
     loadData();
