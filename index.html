@@ -21,7 +21,7 @@
         .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; padding: 0 16px; max-width: 850px; margin: 0 auto; }
         .card { background: var(--card); border-radius: 14px; padding: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); display: flex; flex-direction: column; justify-content: space-between; }
         .card.out { opacity: 0.55; }
-        .prod-img { width: 100%; height: 110px; object-fit: cover; border-radius: 10px; margin-bottom: 8px; background: #eee; }
+        .prod-img { width: 100%; height: 110px; object-fit: cover; border-radius: 10px; margin-bottom: 8px; background: #e8f5e9; }
         .item-name { font-weight: 700; font-size: 14px; margin-bottom: 3px; }
         .item-stock { font-size: 12px; color: var(--primary); margin-bottom: 4px; }
         .item-stock.zero { color: var(--danger); font-weight: 700; }
@@ -60,36 +60,41 @@
 <body>
 <header>
     <div><div class="shop-title" id="t-shopName">Թարմ Մրգեր և Բանջարեղեն</div><div class="shop-sub" id="t-shopSub">Առաքում և ինքնաբերում • Իջևան</div></div>
-    <div class="header-btns"><button class="h-btn" onclick="loadData()">🔄</button><button class="h-btn" onclick="toggleLang()" id="langBtn">РУС</button><button class="h-btn" onclick="toggleAdminMode()" id="adminToggleBtn">🔐 Касса</button></div>
+    <div class="header-btns"><button class="h-btn" onclick="loadData()">🔄</button><button class="h-btn" onclick="toggleLang()" id="langBtn">РУС</button><button class="h-btn" onclick="toggleAdminMode()" id="adminToggleBtn">🔐 Դրամարկղ</button></div>
 </header>
-<div id="loader" class="loader">Загрузка каталога и настроек...</div>
-<div id="storeView" style="display:none;"><div class="controls"><input type="text" class="search-input" id="searchInput" oninput="renderProducts()" placeholder="Որոնել ապրանք..."><div class="categories" id="categoryBar"></div></div><div class="grid" id="productGrid"></div></div>
+<div id="loader" class="loader">Բեռնում... / Загрузка...</div>
+<div id="storeView" style="display:none;"><div class="controls"><input type="text" class="search-input" id="searchInput" oninput="renderProducts()"><div class="categories" id="categoryBar"></div></div><div class="grid" id="productGrid"></div></div>
 <div id="adminView">
-    <div class="admin-tabs"><button class="tab-btn active" onclick="switchTab('pos', this)">🧾 Касса</button><button class="tab-btn" onclick="switchTab('stock', this)">📦 Склад/Брак</button><button class="tab-btn" onclick="switchTab('add', this)">➕ Товар</button><button class="tab-btn" onclick="switchTab('orders', this)">📋 Журнал</button></div>
+    <div class="admin-tabs">
+        <button class="tab-btn active" onclick="switchTab('pos', this)" id="t-tabPos">🧾 Դրամարկղ</button>
+        <button class="tab-btn" onclick="switchTab('stock', this)" id="t-tabStock">📦 Պահեստ</button>
+        <button class="tab-btn" onclick="switchTab('add', this)" id="t-tabAdd">➕ Ապրանք</button>
+        <button class="tab-btn" onclick="switchTab('orders', this)" id="t-tabOrders">📋 Մատյան</button>
+    </div>
     <div id="tab-pos">
-        <div class="box"><input type="text" class="search-input" id="posSearch" oninput="renderPos()" placeholder="Поиск товара у прилавка..."><div id="posProductList" style="max-height: 220px; overflow-y: auto; margin-top: 8px;"></div></div>
+        <div class="box"><input type="text" class="search-input" id="posSearch" oninput="renderPos()"><div id="posProductList" style="max-height: 220px; overflow-y: auto; margin-top: 8px;"></div></div>
         <div class="box">
-            <h4 style="margin-bottom:8px;">Текущий чек (вес с весов, напр. 1.345):</h4><div id="posCartList"></div>
-            <div style="font-size:18px; font-weight:800; margin-top:10px; display:flex; justify-content:space-between;"><span>К оплате:</span><span style="color:var(--primary);"><span id="posTotal">0</span> AMD</span></div>
-            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:10px; align-items:center;"><input type="number" id="cashGiven" oninput="calcChange()" placeholder="Получено нал. (AMD)" style="padding:8px; border:1px solid #ccc; border-radius:8px;"><div style="font-weight:700; font-size:14px;">Сдача: <span id="changeAmount" style="color:var(--accent);">0</span> AMD</div></div>
-            <div class="form-group" style="margin-top:8px;"><select id="posPayType"><option value="Наличные (Лавка)">Оплата: Наличные в кассу</option><option value="Перевод по номеру (Лавка)">Оплата: Перевод по номеру телефона</option></select></div>
-            <button class="btn green-btn" onclick="submitPosOrder()">✅ Оплата получена (Пробить чек)</button>
+            <h4 style="margin-bottom:8px;" id="t-posCheckTitle">Ընթացիկ կտրոն (կշեռքի քաշը, օր․ 1.345):</h4>
+            <div id="posCartList"></div>
+            <div style="font-size:18px; font-weight:800; margin-top:10px; display:flex; justify-content:space-between;"><span id="t-posPayLabel">Վճարման ենթակա՝</span><span style="color:var(--primary);"><span id="posTotal">0</span> AMD</span></div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:10px; align-items:center;"><input type="number" id="cashGiven" oninput="calcChange()" style="padding:8px; border:1px solid #ccc; border-radius:8px;"><div style="font-weight:700; font-size:14px;"><span id="t-posChangeLabel">Մանր՝</span> <span id="changeAmount" style="color:var(--accent);">0</span> AMD</div></div>
+            <div class="form-group" style="margin-top:8px;"><select id="posPayType"><option value="Наличные (Лавка)" id="t-posPayCash">Կանխիկ դրամարկղ</option><option value="Перевод по номеру (Лавка)" id="t-posPayCard">Փոխանցում հեռախոսահամարով</option></select></div>
+            <button class="btn green-btn" onclick="submitPosOrder()" id="t-posSubmitBtn">✅ Վճարումը ստացված է</button>
         </div>
     </div>
-        <div id="tab-stock" style="display:none;">
-        <div class="box"><input type="text" class="search-input" id="stockSearch" oninput="renderStockManage()" placeholder="Поиск товара на складе (RU / HY)..."></div>
+    <div id="tab-stock" style="display:none;">
+        <div class="box"><input type="text" class="search-input" id="stockSearch" oninput="renderStockManage()"></div>
         <div id="stockManageList"></div>
     </div>
-
     <div id="tab-add" style="display:none;" class="box">
-        <h4 style="margin-bottom:10px;">Добавить новую карточку товара</h4>
-        <div class="form-group"><label>Категория (Арм / Рус)</label><input type="text" id="newCat" list="catSuggestions" value="Մրգեր / Фрукты"><datalist id="catSuggestions"></datalist></div>
-        <div class="form-group"><label>Название (Армянский)</label><input type="text" id="newHy" placeholder="Օր․՝ Խաղող"></div>
-        <div class="form-group"><label>Название (Русский)</label><input type="text" id="newRu" placeholder="Напр.: Виноград"></div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"><div class="form-group"><label>Цена продажи (AMD)</label><input type="number" id="newPrice" placeholder="800"></div><div class="form-group"><label>Себестоимость (AMD)</label><input type="number" id="newCost" placeholder="550"></div></div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"><div class="form-group"><label>Единица</label><select id="newUnit"><option value="kg">Кг (весовой)</option><option value="pcs">Шт (штучный)</option></select></div><div class="form-group"><label>Начальный остаток</label><input type="number" id="newStock" placeholder="20"></div></div>
-        <div class="form-group"><label>Ссылка на фото (необязательно)</label><input type="text" id="newImg" placeholder="https://..."></div>
-        <button class="btn green-btn" onclick="addNewProduct()">Сохранить товар в базу</button>
+        <h4 style="margin-bottom:10px;" id="t-addTitle">Ավելացնել նոր ապրանք</h4>
+        <div class="form-group"><label id="t-addCatLbl">Կատեգորիա (Հայ / Ռուս)</label><input type="text" id="newCat" list="catSuggestions" value="Մրգեր / Фрукты"><datalist id="catSuggestions"></datalist></div>
+        <div class="form-group"><label id="t-addHyLbl">Անվանումը (Հայերեն)</label><input type="text" id="newHy" placeholder="Օր․՝ Խաղող"></div>
+        <div class="form-group"><label id="t-addRuLbl">Անվանումը (Ռուսերեն)</label><input type="text" id="newRu" placeholder="Напр.: Виноград"></div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"><div class="form-group"><label id="t-addPriceLbl">Վաճառքի գին (AMD)</label><input type="number" id="newPrice" placeholder="800"></div><div class="form-group"><label id="t-addCostLbl">Ինքնարժեք (AMD)</label><input type="number" id="newCost" placeholder="550"></div></div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"><div class="form-group"><label id="t-addUnitLbl">Միավոր</label><select id="newUnit"><option value="kg" id="t-unitKg">Կգ (կշռով)</option><option value="pcs" id="t-unitPcs">Հատ (հատով)</option></select></div><div class="form-group"><label id="t-addStockLbl">Սկզբնական մնացորդ</label><input type="number" id="newStock" placeholder="20"></div></div>
+        <div class="form-group"><label id="t-addImgLbl">Նկարի հղում (պարտադիր չէ)</label><input type="text" id="newImg" placeholder="https://..."></div>
+        <button class="btn green-btn" onclick="addNewProduct()" id="t-addSaveBtn">Պահպանել ապրանքը</button>
     </div>
     <div id="tab-orders" style="display:none;"><div id="ordersHistoryList"></div></div>
 </div>
@@ -108,7 +113,7 @@
     </div>
 </div>
 <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbwTizKETNaj80gSsadWnb8jNxC4HjpHDzLF0smpBOIJRqT1j81Dt_I19PzFug4gaHmeAA/exec";
+    const API_URL = "ВСТАВЬ_СЮДА_ССЫЛКУ_ОТ_GOOGLE_APPS_SCRIPT";
 
     let SHOP_CFG = {
         shopNameHy: "Թարմ Մրգեր և Բանջարեղեն", shopNameRu: "Свежие Фрукты и Овощи",
@@ -125,7 +130,29 @@
             deliveryLabel: "Ստացման եղանակը", pickup: "Ինքնաբերում խանութից (0 AMD)", delivery: "Առաքում",
             payLabel: "Վճարման եղանակ (ստանալիս)", cash: "Կանխիկ (ստանալիս)",
             card: "Փոխանցում հեռախոսահամարով (Idram / Telcell / Քարտ)",
-            transferHint: "Փոխանցման համար (ստանալիս)՝", btnLang: "РУС"
+            transferHint: "Փոխանցման համար (ստանալիս)՝", btnLang: "РУС",
+            adminBtnOpen: "🔐 Դրամարկղ", adminBtnClose: "← Ցուցափեղկ",
+            tabPos: "🧾 Դրամարկղ", tabStock: "📦 Պահեստ", tabAdd: "➕ Ապրանք", tabOrders: "📋 Մատյան",
+            posSearch: "Որոնել ապրանք վաճառասեղանին...", posCheckTitle: "Ընթացիկ կտրոն (կշեռքի քաշը, օր․ 1.345):",
+            posPayLabel: "Վճարման ենթակա՝", posCashPh: "Ստացված գումար (AMD)", posChangeLabel: "Մանր՝",
+            posPayCash: "Վճարում՝ Կանխիկ դրամարկղ", posPayCard: "Վճարում՝ Փոխանցում հեռախոսահամարով",
+            posSubmitBtn: "✅ Վճարումը ստացված է (Հաստատել)", posReserve: "🔒 Ամրագրված՝", posRem: "մնաց․՝",
+            stockSearch: "Որոնել պահեստում (Հայ / Ռուս)...", lblSell: "Վաճառք", lblBuy: "Գնում (միջ․)", lblStock: "Մնացորդ",
+            btnSave: "Պահպ.", phInQty: "+ Մուտք", phInPr: "Գնման գին", btnIn: "+ Մուտք",
+            phWoQty: "Խոտան", phWoRsn: "Պատճառ", btnWo: "Դուրս գրել",
+            addTitle: "Ավելացնել նոր ապրանք", addCatLbl: "Կատեգորիա (Հայ / Ռուս)",
+            addHyLbl: "Անվանումը (Հայերեն)", addRuLbl: "Անվանումը (Ռուսերեն)",
+            addPriceLbl: "Վաճառքի գին (AMD)", addCostLbl: "Ինքնարժեք (AMD)",
+            addUnitLbl: "Միավոր", unitKg: "Կգ (կշռով)", unitPcs: "Հատ (հատով)",
+            addStockLbl: "Սկզբնական մնացորդ", addImgLbl: "Նկարի հղում (պարտադիր չէ)", addSaveBtn: "Պահպանել ապրանքը",
+            ordSum: "Գումար՝", ordProf: "Շահույթ՝", btnPaid: "💰 Վճարված է", btnCancel: "✕ Չեղարկել",
+            stPending: "Սպասում է վճարման", stPaid: "Վճարված է", stCanceled: "Չեղարկված է", stWrittenOff: "Դուրս գրված է",
+            pinPrompt: "Մուտքագրեք վաճառողի / սեփականատիրոջ PIN-կոդը:", pinWrong: "Սխալ PIN-կոդ:",
+            alertEmptyCheck: "Ավելացրեք ապրանքներ կտրոնում:", alertSaleDone: "✅ Վաճառքը կատարված է, մնացորդները թարմացվեցին:",
+            alertUpdated: "✅ Թարմացված է:", alertInQty: "Նշեք մուտքագրվող քանակը:", alertInDone: "✅ Խմբաքանակը մուտքագրված է, միջին ինքնարժեքը վերահաշվարկվեց:",
+            alertWoQty: "Նշեք դուրս գրվող քանակը:", alertWoDone: "Դուրսգրումը գրանցված է:",
+            alertAddReq: "Լրացրեք անվանումները և գինը:", alertAddDone: "✅ Ապրանքն ավելացված է:",
+            alertPaidDone: "💰 Վճարումը հաստատված է, մնացորդը դուրս գրվեց:", confirmCancel: "Չեղարկե՞լ պատվերը:", alertCanceled: "Պատվերը չեղարկված է:"
         },
         ru: {
             search: "Поиск товара...", catAll: "Все", kg: "кг", pcs: "шт", stock: "В наличии:", out: "Закончилось",
@@ -133,10 +160,31 @@
             deliveryLabel: "Способ получения", pickup: "Самовывоз из лавки (0 AMD)", delivery: "Доставка",
             payLabel: "Оплата при получении", cash: "Наличными при получении",
             card: "Переводом по номеру телефона (Idram / Telcell / Карта)",
-            transferHint: "Номер для перевода при получении:", btnLang: "ՀԱՅ"
+            transferHint: "Номер для перевода при получении:", btnLang: "ՀԱՅ",
+            adminBtnOpen: "🔐 Касса", adminBtnClose: "← Витрина",
+            tabPos: "🧾 Касса", tabStock: "📦 Склад/Брак", tabAdd: "➕ Товар", tabOrders: "📋 Журнал",
+            posSearch: "Поиск товара у прилавка...", posCheckTitle: "Текущий чек (вес с весов, напр. 1.345):",
+            posPayLabel: "К оплате:", posCashPh: "Получено нал. (AMD)", posChangeLabel: "Сдача:",
+            posPayCash: "Оплата: Наличные в кассу", posPayCard: "Оплата: Перевод по номеру телефона",
+            posSubmitBtn: "✅ Оплата получена (Пробить чек)", posReserve: "🔒 Бронь:", posRem: "ост:",
+            stockSearch: "Поиск товара на складе (RU / HY)...", lblSell: "Продажа", lblBuy: "Закупка (ср.)", lblStock: "Остаток",
+            btnSave: "Сохр.", phInQty: "+ Приход", phInPr: "Цена закупки", btnIn: "+ Приход",
+            phWoQty: "Брак", phWoRsn: "Причина", btnWo: "Списать",
+            addTitle: "Добавить новую карточку товара", addCatLbl: "Категория (Арм / Рус)",
+            addHyLbl: "Название (Армянский)", addRuLbl: "Название (Русский)",
+            addPriceLbl: "Цена продажи (AMD)", addCostLbl: "Себестоимость (AMD)",
+            addUnitLbl: "Единица", unitKg: "Кг (весовой)", unitPcs: "Шт (штучный)",
+            addStockLbl: "Начальный остаток", addImgLbl: "Ссылка на фото (необязательно)", addSaveBtn: "Сохранить товар в базу",
+            ordSum: "Сумма:", ordProf: "Прибыль:", btnPaid: "💰 Оплачено", btnCancel: "✕ Отмена",
+            stPending: "Ожидает оплаты", stPaid: "Оплачен", stCanceled: "Отменён", stWrittenOff: "Списано",
+            pinPrompt: "Введите PIN-код продавца / владельца:", pinWrong: "Неверный PIN-код!",
+            alertEmptyCheck: "Добавьте товары в чек!", alertSaleDone: "✅ Продажа проведена, остатки обновлены!",
+            alertUpdated: "✅ Обновлено!", alertInQty: "Укажите количество прихода!", alertInDone: "✅ Партия оприходована, средняя себестоимость пересчитана!",
+            alertWoQty: "Укажите количество для списания!", alertWoDone: "Списание зафиксировано в убытках.",
+            alertAddReq: "Заполните названия и цену!", alertAddDone: "✅ Товар добавлен!",
+            alertPaidDone: "💰 Оплата подтверждена, остаток списан!", confirmCancel: "Отменить заказ?", alertCanceled: "Заказ отменён!"
         }
     };
-
     let products = new Array(), orders = new Array(), lang = 'hy', currentCat = 'all', cart = {}, posCart = {}, adminPin = "";
     function roundAMD(val) { return Math.round(val / 10) * 10; }
 
@@ -169,18 +217,15 @@
             renderProducts();
             if (adminPin) { renderPos(); renderStockManage(); renderOrdersHistory(); }
         } catch (e) {
-            document.getElementById('loader').innerText = "Ошибка загрузки базы. Проверьте API_URL в коде.";
+            document.getElementById('loader').innerText = "Ошибка загрузки базы / Բազայի բեռնման սխալ (API_URL)";
         }
     }
 
     async function postApi(payload) {
-        await fetch(API_URL, {
-            method: "POST", mode: "no-cors",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify(payload)
-        });
+        await fetch(API_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
         return { ok: true };
     }
+
     function applyTexts() {
         const t = i18n[lang];
         const delivFee = Number(SHOP_CFG.deliveryCost) || 0;
@@ -198,27 +243,71 @@
         document.getElementById('t-payLabel').innerText = t.payLabel;
         document.getElementById('t-cash').innerText = t.cash;
         document.getElementById('t-card').innerText = t.card;
+
+        document.getElementById('adminToggleBtn').innerText = adminPin ? t.adminBtnClose : t.adminBtnOpen;
+        document.getElementById('t-tabPos').innerText = t.tabPos;
+        document.getElementById('t-tabStock').innerText = t.tabStock;
+        document.getElementById('t-tabAdd').innerText = t.tabAdd;
+        document.getElementById('t-tabOrders').innerText = t.tabOrders;
+        document.getElementById('posSearch').placeholder = t.posSearch;
+        document.getElementById('t-posCheckTitle').innerText = t.posCheckTitle;
+        document.getElementById('t-posPayLabel').innerText = t.posPayLabel;
+        document.getElementById('cashGiven').placeholder = t.posCashPh;
+        document.getElementById('t-posChangeLabel').innerText = t.posChangeLabel;
+        document.getElementById('t-posPayCash').innerText = t.posPayCash;
+        document.getElementById('t-posPayCard').innerText = t.posPayCard;
+        document.getElementById('t-posSubmitBtn').innerText = t.posSubmitBtn;
+        document.getElementById('stockSearch').placeholder = t.stockSearch;
+
+        document.getElementById('t-addTitle').innerText = t.addTitle;
+        document.getElementById('t-addCatLbl').innerText = t.addCatLbl;
+        document.getElementById('t-addHyLbl').innerText = t.addHyLbl;
+        document.getElementById('t-addRuLbl').innerText = t.addRuLbl;
+        document.getElementById('t-addPriceLbl').innerText = t.addPriceLbl;
+        document.getElementById('t-addCostLbl').innerText = t.addCostLbl;
+        document.getElementById('t-addUnitLbl').innerText = t.addUnitLbl;
+        document.getElementById('t-unitKg').innerText = t.unitKg;
+        document.getElementById('t-unitPcs').innerText = t.unitPcs;
+        document.getElementById('t-addStockLbl').innerText = t.addStockLbl;
+        document.getElementById('t-addImgLbl').innerText = t.addImgLbl;
+        document.getElementById('t-addSaveBtn').innerText = t.addSaveBtn;
         toggleDeliveryField();
         togglePayInfo();
     }
 
-    function toggleLang() { lang = lang === 'hy' ? 'ru' : 'hy'; applyTexts(); renderCategories(); renderProducts(); }
+    function toggleLang() {
+        lang = lang === 'hy' ? 'ru' : 'hy';
+        applyTexts();
+        renderCategories();
+        renderProducts();
+        if (adminPin) { renderPos(); renderStockManage(); renderOrdersHistory(); }
+    }
 
     function renderCategories() {
         const bar = document.getElementById('categoryBar');
         const sug = document.getElementById('catSuggestions');
         const uniqueCats = Array.from(new Set(products.map(p => p.cat)));
-        bar.innerHTML = '<button class="cat-btn ' + (currentCat === 'all' ? 'active' : '') + '" onclick="setCat(\'all\')">' + i18n[lang].catAll + '</button>';
+        bar.innerHTML = '';
         sug.innerHTML = '';
+        const allBtn = document.createElement('button');
+        allBtn.className = 'cat-btn' + (currentCat === 'all' ? ' active' : '');
+        allBtn.textContent = i18n[lang].catAll;
+        allBtn.onclick = () => setCat('all');
+        bar.appendChild(allBtn);
+
         uniqueCats.forEach(c => {
-            const active = currentCat === c ? 'active' : '';
-            bar.innerHTML += '<button class="cat-btn ' + active + '" onclick="setCat(\'' + c.replace(/'/g, "\\'") + '\')">' + formatCatLabel(c) + '</button>';
-            sug.innerHTML += '<option value="' + c + '">';
+            const btn = document.createElement('button');
+            btn.className = 'cat-btn' + (currentCat === c ? ' active' : '');
+            btn.textContent = formatCatLabel(c);
+            btn.onclick = () => setCat(c);
+            bar.appendChild(btn);
+            const opt = document.createElement('option');
+            opt.value = c;
+            sug.appendChild(opt);
         });
     }
 
     function setCat(cat) { currentCat = cat; renderCategories(); renderProducts(); }
-
     function toggleDeliveryField() {
         const isPickup = document.getElementById('deliveryType').value === 'pickup';
         const lbl = document.getElementById('t-addressLabel');
@@ -277,7 +366,7 @@
                 : '';
             const card = document.createElement('div');
             card.className = 'card' + (isOut ? ' out' : '');
-            card.innerHTML = '<div><img class="prod-img" src="' + p.img + '" onerror="this.src=\'https://placehold.co\'" alt=""><div class="item-name">' + p[lang] + '</div><div class="item-stock ' + (isOut ? 'zero' : '') + '">' + (isOut ? t.out : t.stock + ' ' + p.stock + ' ' + unitLabel) + '</div><div class="item-price">' + p.price + ' AMD / ' + unitLabel + '</div>' + quickBtns + '</div><div class="qty-controls"><button class="qty-btn" onclick="updateQty(' + p.id + ', -1)" ' + (qty === 0 ? 'disabled' : '') + '>−</button><input type="number" step="0.1" class="qty-input" value="' + qty + '" onchange="setExactQty(' + p.id + ', this.value)" ' + (isOut ? 'disabled' : '') + '><button class="qty-btn" onclick="updateQty(' + p.id + ', 1)" ' + (isOut || qty >= p.stock ? 'disabled' : '') + '>+</button></div>';
+            card.innerHTML = '<div><img class="prod-img" src="' + p.img + '" onerror="this.style.display=\'none\'" alt=""><div class="item-name">' + p[lang] + '</div><div class="item-stock ' + (isOut ? 'zero' : '') + '">' + (isOut ? t.out : t.stock + ' ' + p.stock + ' ' + unitLabel) + '</div><div class="item-price">' + p.price + ' AMD / ' + unitLabel + '</div>' + quickBtns + '</div><div class="qty-controls"><button class="qty-btn" onclick="updateQty(' + p.id + ', -1)" ' + (qty === 0 ? 'disabled' : '') + '>−</button><input type="number" step="0.1" class="qty-input" value="' + qty + '" onchange="setExactQty(' + p.id + ', this.value)" ' + (isOut ? 'disabled' : '') + '><button class="qty-btn" onclick="updateQty(' + p.id + ', 1)" ' + (isOut || qty >= p.stock ? 'disabled' : '') + '>+</button></div>';
             grid.appendChild(card);
         });
     }
@@ -312,7 +401,7 @@
 
     function sendOnlineOrder(messenger) {
         const t = i18n[lang];
-        const name = document.getElementById('custName').value || 'Клиент';
+        const name = document.getElementById('custName').value || '-';
         const addr = document.getElementById('custAddress').value || '-';
         const isDelivery = document.getElementById('deliveryType').value === 'delivery';
         const delivFee = isDelivery ? (Number(SHOP_CFG.deliveryCost) || 0) : 0;
@@ -339,23 +428,24 @@
         window.location.href = url;
     }
     function toggleAdminMode() {
+        const t = i18n[lang];
         if (adminPin) {
             adminPin = "";
             document.getElementById('adminView').style.display = 'none';
             document.getElementById('storeView').style.display = 'block';
-            document.getElementById('adminToggleBtn').innerText = "🔐 Касса";
+            document.getElementById('adminToggleBtn').innerText = t.adminBtnOpen;
             updateCartBar(); return;
         }
-        const pin = prompt("Введите PIN-код продавца / владельца:");
+        const pin = prompt(t.pinPrompt);
         if (!pin) return;
         if (pin === "1234") {
             adminPin = pin;
             document.getElementById('storeView').style.display = 'none';
             document.getElementById('cartBar').classList.remove('visible');
             document.getElementById('adminView').style.display = 'block';
-            document.getElementById('adminToggleBtn').innerText = "← Витрина";
+            document.getElementById('adminToggleBtn').innerText = t.adminBtnClose;
             renderPos(); renderStockManage(); renderOrdersHistory();
-        } else { alert("Неверный PIN-код!"); }
+        } else { alert(t.pinWrong); }
     }
 
     function switchTab(tab, btn) {
@@ -366,7 +456,7 @@
 
     function getReservedMap() {
         const resMap = {};
-        orders.filter(o => o.status === "Ожидает оплаты").forEach(o => {
+        orders.filter(o => String(o.status).trim() === "Ожидает оплаты").forEach(o => {
             try {
                 const items = JSON.parse(o.itemsJson || "[]");
                 items.forEach(it => { resMap[it.id] = Math.round(((resMap[it.id] || 0) + Number(it.qty)) * 1000) / 1000; });
@@ -376,14 +466,16 @@
     }
 
     function renderPos() {
-        const q = document.getElementById('posSearch').value.toLowerCase();
+        const q = document.getElementById('posSearch').value.toLowerCase().trim();
         const list = document.getElementById('posProductList');
         const resMap = getReservedMap();
+        const t = i18n[lang];
         list.innerHTML = '';
         products.filter(p => p.ru.toLowerCase().includes(q) || p.hy.toLowerCase().includes(q)).forEach(p => {
+            const unitLabel = t[p.unit];
             const resQty = resMap[p.id] || 0;
-            const resBadge = resQty > 0 ? ' <span style="color:#c62828;font-weight:700;">(🔒 Бронь: ' + resQty + ' ' + p.unit + ')</span>' : '';
-            list.innerHTML += '<div class="pos-item"><div><b>' + p.ru + '</b> <small>(' + p.price + ' AMD/' + p.unit + ', ост: ' + p.stock + ')</small>' + resBadge + '</div><button class="qty-btn" onclick="addToPos(' + p.id + ')">+</button></div>';
+            const resBadge = resQty > 0 ? ' <span style="color:#c62828;font-weight:700;">(' + t.posReserve + ' ' + resQty + ' ' + unitLabel + ')</span>' : '';
+            list.innerHTML += '<div class="pos-item"><div><b>' + p[lang] + '</b> <small>(' + p.price + ' AMD/' + unitLabel + ', ' + t.posRem + ' ' + p.stock + ')</small>' + resBadge + '</div><button class="qty-btn" onclick="addToPos(' + p.id + ')">+</button></div>';
         });
         renderPosCart();
     }
@@ -393,12 +485,13 @@
 
     function renderPosCart() {
         const box = document.getElementById('posCartList');
+        const t = i18n[lang];
         box.innerHTML = '';
         let total = 0;
         for (let id in posCart) {
             const p = products.find(x => x.id == id), sum = roundAMD(p.price * posCart[id]);
             total += sum;
-            box.innerHTML += '<div class="pos-item"><span>' + p.ru + ' (' + p.unit + ')</span><div><input type="number" step="0.005" class="pos-input" value="' + posCart[id] + '" onchange="setPosQty(' + id + ', this.value)"> <b>= ' + sum + ' AMD</b> <button onclick="setPosQty(' + id + ', 0)" style="border:none;background:none;color:red;font-weight:bold;cursor:pointer;">✕</button></div></div>';
+            box.innerHTML += '<div class="pos-item"><span>' + p[lang] + ' (' + t[p.unit] + ')</span><div><input type="number" step="0.005" class="pos-input" value="' + posCart[id] + '" onchange="setPosQty(' + id + ', this.value)"> <b>= ' + sum + ' AMD</b> <button onclick="setPosQty(' + id + ', 0)" style="border:none;background:none;color:red;font-weight:bold;cursor:pointer;">✕</button></div></div>';
         }
         document.getElementById('posTotal').innerText = roundAMD(total);
         calcChange();
@@ -411,64 +504,65 @@
     }
 
     async function submitPosOrder() {
+        const t = i18n[lang];
         const itemsArr = new Array();
         for (let id in posCart) {
             const p = products.find(x => x.id == id);
             itemsArr.push({ id: p.id, name: p.ru, qty: posCart[id], unit: p.unit });
         }
-        if (itemsArr.length === 0) return alert("Добавьте товары в чек!");
-        await postApi({ action: "create_order", type: "Офлайн (Лавка)", client: "Покупатель у прилавка", payment: document.getElementById('posPayType').value, items: itemsArr });
+        if (itemsArr.length === 0) return alert(t.alertEmptyCheck);
+        await postApi({ action: "create_order", type: "Офлайн (Лавка)", client: "Лавка / Վաճառասեղան", payment: document.getElementById('posPayType').value, items: itemsArr });
         posCart = {}; document.getElementById('cashGiven').value = "";
-        alert("✅ Продажа проведена, остатки обновлены!");
+        alert(t.alertSaleDone);
         setTimeout(loadData, 1500);
     }
 
     function renderStockManage() {
         const q = (document.getElementById('stockSearch') ? document.getElementById('stockSearch').value : "").toLowerCase().trim();
         const box = document.getElementById('stockManageList');
+        const t = i18n[lang];
         box.innerHTML = '';
         products.filter(p => p.ru.toLowerCase().includes(q) || p.hy.toLowerCase().includes(q)).forEach(p => {
+            const unitLabel = t[p.unit];
             box.innerHTML += '<div class="box">' +
-                '<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><b>' + p.ru + ' / ' + p.hy + '</b><span>Ост: <b>' + p.stock + ' ' + p.unit + '</b></span></div>' +
+                '<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><b>' + p[lang] + '</b><span>' + t.lblStock + ': <b>' + p.stock + ' ' + unitLabel + '</b></span></div>' +
                 '<div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;margin-bottom:8px;align-items:end;">' +
-                '<div><small style="color:#666;font-size:10px;">Продажа</small><input type="number" id="pr_' + p.id + '" value="' + p.price + '" style="width:100%;padding:6px;border:1px solid #ccc;border-radius:6px;"></div>' +
-                '<div><small style="color:#666;font-size:10px;">Закупка (ср.)</small><input type="number" id="cs_' + p.id + '" value="' + p.cost + '" style="width:100%;padding:6px;border:1px solid #ccc;border-radius:6px;"></div>' +
-                '<div><small style="color:#666;font-size:10px;">Остаток</small><input type="number" step="0.1" id="st_' + p.id + '" value="' + p.stock + '" style="width:100%;padding:6px;border:1px solid #ccc;border-radius:6px;"></div>' +
-                '<button class="btn green-btn" style="padding:7px 10px;" onclick="updateItem(' + p.id + ')">Сохр.</button>' +
+                '<div><small style="color:#666;font-size:10px;">' + t.lblSell + '</small><input type="number" id="pr_' + p.id + '" value="' + p.price + '" style="width:100%;padding:6px;border:1px solid #ccc;border-radius:6px;"></div>' +
+                '<div><small style="color:#666;font-size:10px;">' + t.lblBuy + '</small><input type="number" id="cs_' + p.id + '" value="' + p.cost + '" style="width:100%;padding:6px;border:1px solid #ccc;border-radius:6px;"></div>' +
+                '<div><small style="color:#666;font-size:10px;">' + t.lblStock + '</small><input type="number" step="0.1" id="st_' + p.id + '" value="' + p.stock + '" style="width:100%;padding:6px;border:1px solid #ccc;border-radius:6px;"></div>' +
+                '<button class="btn green-btn" style="padding:7px 10px;" onclick="updateItem(' + p.id + ')">' + t.btnSave + '</button>' +
                 '</div>' +
                 '<div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-bottom:8px;background:#f1f8e9;padding:6px;border-radius:8px;">' +
-                '<input type="number" step="0.1" id="in_qty_' + p.id + '" placeholder="+ Приход (' + p.unit + ')" style="padding:6px;border:1px solid #a5d6a7;border-radius:6px;">' +
-                '<input type="number" id="in_pr_' + p.id + '" placeholder="Цена закупки" style="padding:6px;border:1px solid #a5d6a7;border-radius:6px;">' +
-                '<button class="btn green-btn" style="padding:7px 10px;" onclick="receiveStockItem(' + p.id + ')">+ Приход</button>' +
+                '<input type="number" step="0.1" id="in_qty_' + p.id + '" placeholder="' + t.phInQty + ' (' + unitLabel + ')" style="padding:6px;border:1px solid #a5d6a7;border-radius:6px;">' +
+                '<input type="number" id="in_pr_' + p.id + '" placeholder="' + t.phInPr + '" style="padding:6px;border:1px solid #a5d6a7;border-radius:6px;">' +
+                '<button class="btn green-btn" style="padding:7px 10px;" onclick="receiveStockItem(' + p.id + ')">' + t.btnIn + '</button>' +
                 '</div>' +
                 '<div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;">' +
-                '<input type="number" step="0.1" id="wo_qty_' + p.id + '" placeholder="Брак (' + p.unit + ')" style="padding:6px;border:1px solid #ccc;border-radius:6px;">' +
-                '<input type="text" id="wo_rsn_' + p.id + '" placeholder="Причина" style="padding:6px;border:1px solid #ccc;border-radius:6px;">' +
-                '<button class="btn red-btn" style="padding:7px 10px;" onclick="writeOffItem(' + p.id + ')">Списать</button>' +
+                '<input type="number" step="0.1" id="wo_qty_' + p.id + '" placeholder="' + t.phWoQty + ' (' + unitLabel + ')" style="padding:6px;border:1px solid #ccc;border-radius:6px;">' +
+                '<input type="text" id="wo_rsn_' + p.id + '" placeholder="' + t.phWoRsn + '" style="padding:6px;border:1px solid #ccc;border-radius:6px;">' +
+                '<button class="btn red-btn" style="padding:7px 10px;" onclick="writeOffItem(' + p.id + ')">' + t.btnWo + '</button>' +
                 '</div></div>';
         });
+    }
+
+    async function updateItem(id) {
+        await postApi({ action: "update_product", pin: adminPin, id: id, price: document.getElementById('pr_' + id).value, cost: document.getElementById('cs_' + id).value, stock: document.getElementById('st_' + id).value });
+        alert(i18n[lang].alertUpdated); setTimeout(loadData, 1500);
     }
 
     async function receiveStockItem(id) {
         const qty = document.getElementById('in_qty_' + id).value;
         const buyPrice = document.getElementById('in_pr_' + id).value;
-        if (!qty || qty <= 0) return alert("Укажите количество прихода!");
+        if (!qty || qty <= 0) return alert(i18n[lang].alertInQty);
         await postApi({ action: "receive_stock", pin: adminPin, id: id, qty: qty, buyPrice: buyPrice });
-        alert("✅ Партия оприходована, средняя себестоимость пересчитана!");
-        setTimeout(loadData, 1500);
-    }
-
-
-    async function updateItem(id) {
-        await postApi({ action: "update_product", pin: adminPin, id, price: document.getElementById('pr_' + id).value, stock: document.getElementById('st_' + id).value });
-        alert("Обновлено!"); setTimeout(loadData, 1500);
+        alert(i18n[lang].alertInDone); setTimeout(loadData, 1500);
     }
 
     async function writeOffItem(id) {
         const qty = document.getElementById('wo_qty_' + id).value;
-        if (!qty || qty <= 0) return alert("Укажите количество");
-        await postApi({ action: "write_off", pin: adminPin, id, qty, reason: document.getElementById('wo_rsn_' + id).value });
-        alert("Списание зафиксировано в убытках."); setTimeout(loadData, 1500);
+        if (!qty || qty <= 0) return alert(i18n[lang].alertWoQty);
+        await postApi({ action: "write_off", pin: adminPin, id: id, qty: qty, reason: document.getElementById('wo_rsn_' + id).value });
+        alert(i18n[lang].alertWoDone); setTimeout(loadData, 1500);
     }
 
     async function addNewProduct() {
@@ -478,46 +572,94 @@
             price: document.getElementById('newPrice').value, cost: document.getElementById('newCost').value,
             unit: document.getElementById('newUnit').value, stock: document.getElementById('newStock').value, img: document.getElementById('newImg').value
         };
-        if (!payload.hy || !payload.ru || !payload.price) return alert("Заполните названия и цену!");
+        if (!payload.hy || !payload.ru || !payload.price) return alert(i18n[lang].alertAddReq);
         await postApi(payload);
         document.getElementById('newHy').value = ""; document.getElementById('newRu').value = "";
         document.getElementById('newPrice').value = ""; document.getElementById('newCost').value = "";
         document.getElementById('newStock').value = ""; document.getElementById('newImg').value = "";
-        alert("✅ Товар добавлен!");
-        setTimeout(loadData, 1800);
+        alert(i18n[lang].alertAddDone); setTimeout(loadData, 1800);
     }
 
-        function renderOrdersHistory() {
+    function translateStatus(st) {
+        const s = String(st).trim();
+        const t = i18n[lang];
+        if (s === "Ожидает оплаты") return t.stPending;
+        if (s === "Оплачен") return t.stPaid;
+        if (s === "Отменён") return t.stCanceled;
+        if (s === "Списано") return t.stWrittenOff;
+        return s;
+    }
+
+    function renderOrdersHistory() {
         const box = document.getElementById('ordersHistoryList');
+        const t = i18n[lang];
         box.innerHTML = '';
         orders.forEach(o => {
-            const isPending = (String(o.status).trim() === "Ожидает оплаты");
-            const color = o.profit >= 0 ? 'green' : 'red';
-            let btns = '<span style="font-weight:700;">' + o.status + '</span>';
-            if (isPending) {
-                btns = '<div style="display:flex;gap:6px;">' +
-                       '<button class="btn green-btn" style="width:auto;padding:6px 10px;font-size:12px;" onclick="confirmOrder(\'' + o.orderId + '\')">💰 Оплачено</button>' +
-                       '<button class="btn red-btn" style="width:auto;padding:6px 10px;font-size:12px;" onclick="cancelOrder(\'' + o.orderId + '\')">✕ Отмена</button>' +
-                       '</div>';
+            const card = document.createElement('div');
+            card.className = 'box';
+
+            const top = document.createElement('div');
+            top.style.cssText = 'display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;';
+            const bId = document.createElement('b');
+            bId.textContent = o.orderId + ' (' + o.type + ')';
+            const sDate = document.createElement('span');
+            sDate.textContent = o.date;
+            top.appendChild(bId);
+            top.appendChild(sDate);
+
+            const mid = document.createElement('div');
+            mid.style.cssText = 'font-size:13px;color:var(--muted);margin-bottom:6px;';
+            mid.textContent = o.client + ' • ' + o.payment;
+
+            const bot = document.createElement('div');
+            bot.style.cssText = 'display:flex;justify-content:space-between;align-items:center;';
+            const info = document.createElement('span');
+            info.textContent = t.ordSum + ' ' + o.total + ' AMD | ' + t.ordProf + ' ' + o.profit + ' AMD';
+            info.style.fontWeight = '600';
+            bot.appendChild(info);
+
+            if (String(o.status).trim() === "Ожидает оплаты") {
+                const btnGroup = document.createElement('div');
+                btnGroup.style.cssText = 'display:flex;gap:6px;';
+
+                const bPaid = document.createElement('button');
+                bPaid.className = 'btn green-btn';
+                bPaid.style.cssText = 'width:auto;padding:6px 10px;font-size:12px;';
+                bPaid.textContent = t.btnPaid;
+                bPaid.onclick = () => confirmOrder(o.orderId);
+
+                const bCancel = document.createElement('button');
+                bCancel.className = 'btn red-btn';
+                bCancel.style.cssText = 'width:auto;padding:6px 10px;font-size:12px;';
+                bCancel.textContent = t.btnCancel;
+                bCancel.onclick = () => cancelOrder(o.orderId);
+
+                btnGroup.appendChild(bPaid);
+                btnGroup.appendChild(bCancel);
+                bot.appendChild(btnGroup);
+            } else {
+                const stSpan = document.createElement('span');
+                stSpan.style.fontWeight = '700';
+                stSpan.textContent = translateStatus(o.status);
+                bot.appendChild(stSpan);
             }
-            box.innerHTML += '<div class="box">' +
-                '<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><b>' + o.orderId + ' (' + o.type + ')</b><span>' + o.date + '</span></div>' +
-                '<div style="font-size:13px;color:var(--muted);margin-bottom:6px;">' + o.client + ' • ' + o.payment + '</div>' +
-                '<div style="display:flex;justify-content:space-between;align-items:center;"><span>Сумма: <b>' + o.total + ' AMD</b> | Прибыль: <b style="color:' + color + '">' + o.profit + ' AMD</b></span>' + btns + '</div>' +
-                '</div>';
+
+            card.appendChild(top);
+            card.appendChild(mid);
+            card.appendChild(bot);
+            box.appendChild(card);
         });
     }
 
-
     async function confirmOrder(orderId) {
         await postApi({ action: "confirm_order", pin: adminPin, orderId });
-        alert("💰 Оплата подтверждена, остаток списан!"); setTimeout(loadData, 1500);
+        alert(i18n[lang].alertPaidDone); setTimeout(loadData, 1500);
     }
 
     async function cancelOrder(orderId) {
-        if (!confirm("Отменить заказ?")) return;
+        if (!confirm(i18n[lang].confirmCancel)) return;
         await postApi({ action: "cancel_order", pin: adminPin, orderId });
-        alert("Заказ отменён!"); setTimeout(loadData, 1500);
+        alert(i18n[lang].alertCanceled); setTimeout(loadData, 1500);
     }
 
     loadData();
