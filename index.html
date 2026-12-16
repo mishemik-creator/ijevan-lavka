@@ -278,12 +278,23 @@
         renderProducts();
     }
 
-    function updateQty(id, delta) {
+        function updateQty(id, delta) {
         const prod = products.find(p => p.id == id);
-        let next = Math.round(((cart[id] || 0) + delta) * 10) / 10;
+        const step = prod.unit === 'kg' ? 0.1 : 1;
+        const change = delta > 0 ? step : -step;
+        let next = Math.round(((cart[id] || 0) + change) * 10) / 10;
         if (next < 0) next = 0;
         if (next > prod.stock) next = prod.stock;
         if (next === 0) delete cart[id]; else cart[id] = next;
+        renderProducts();
+        updateCartBar();
+    }
+
+    function setExactQty(id, val) {
+        const prod = products.find(p => p.id == id);
+        let next = Math.round(parseFloat(val) * 100) / 100;
+        if (!next || next <= 0) { delete cart[id]; }
+        else { cart[id] = Math.min(next, prod.stock); }
         renderProducts();
         updateCartBar();
     }
@@ -296,13 +307,22 @@
         products.filter(p => (currentCat === 'all' || p.cat === currentCat) && (p.hy.toLowerCase().includes(q) || p.ru.toLowerCase().includes(q)))
         .forEach(p => {
             const qty = cart[p.id] || 0, unitLabel = t[p.unit], isOut = p.stock <= 0;
+            const quickBtns = (p.unit === 'kg' && !isOut)
+                ? '<div style="display:flex;gap:4px;margin-bottom:6px;">' +
+                  '<button onclick="setExactQty(' + p.id + ', 0.25)" style="flex:1;font-size:11px;padding:3px;border:1px solid #ddd;border-radius:6px;background:#fff;cursor:pointer;">250г</button>' +
+                  '<button onclick="setExactQty(' + p.id + ', 0.5)" style="flex:1;font-size:11px;padding:3px;border:1px solid #ddd;border-radius:6px;background:#fff;cursor:pointer;">0.5' + unitLabel + '</button>' +
+                  '<button onclick="setExactQty(' + p.id + ', 1)" style="flex:1;font-size:11px;padding:3px;border:1px solid #ddd;border-radius:6px;background:#fff;cursor:pointer;">1' + unitLabel + '</button>' +
+                  '</div>'
+                : '';
             const card = document.createElement('div');
             card.className = 'card' + (isOut ? ' out' : '');
-            card.innerHTML = '<div><img class="prod-img" src="' + p.img + '" alt=""><div class="item-name">' + p[lang] + '</div><div class="item-stock ' + (isOut ? 'zero' : '') + '">' + (isOut ? t.out : t.stock + ' ' + p.stock + ' ' + unitLabel) + '</div><div class="item-price">' + p.price + ' AMD / ' + unitLabel + '</div></div><div class="qty-controls"><button class="qty-btn" onclick="updateQty(' + p.id + ', -' + p.step + ')" ' + (qty === 0 ? 'disabled' : '') + '>−</button><span class="qty-val">' + qty + ' ' + unitLabel + '</span><button class="qty-btn" onclick="updateQty(' + p.id + ', ' + p.step + ')" ' + (isOut || qty >= p.stock ? 'disabled' : '') + '>+</button></div>';
+            card.innerHTML = '<div><img class="prod-img" src="' + p.img + '" alt=""><div class="item-name">' + p[lang] + '</div><div class="item-stock ' + (isOut ? 'zero' : '') + '">' + (isOut ? t.out : t.stock + ' ' + p.stock + ' ' + unitLabel) + '</div><div class="item-price">' + p.price + ' AMD / ' + unitLabel + '</div>' + quickBtns + '</div><div class="qty-controls"><button class="qty-btn" onclick="updateQty(' + p.id + ', -1)" ' + (qty === 0 ? 'disabled' : '') + '>−</button><input type="number" step="0.1" value="' + qty + '" onchange="setExactQty(' + p.id + ', this.value)" style="width:52px;text-align:center;border:none;background:transparent;font-weight:700;font-size:13px;" ' + (isOut ? 'disabled' : '') + '><button class="qty-btn" onclick="updateQty(' + p.id + ', 1)" ' + (isOut || qty >= p.stock ? 'disabled' : '') + '>+</button></div>';
             grid.appendChild(card);
         });
     }
 
+
+    
     function updateCartBar() {
         let total = 0, itemsCount = Object.keys(cart).length;
         for (let id in cart) total += products.find(item => item.id == id).price * cart[id];
@@ -387,15 +407,31 @@
         ['pos', 'stock', 'add', 'orders'].forEach(t => document.getElementById('tab-' + t).style.display = (t === tab ? 'block' : 'none'));
     }
 
+    function getReservedMap() {
+        const resMap = {};
+        orders.filter(o => o.status === "Ожидает оплаты").forEach(o => {
+            try {
+                const items = JSON.parse(o.itemsJson || "[]");
+                items.forEach(it => { resMap[it.id] = Math.round(((resMap[it.id] || 0) + Number(it.qty)) * 1000) / 1000; });
+            } catch (e) {}
+        });
+        return resMap;
+    }
+
     function renderPos() {
         const q = document.getElementById('posSearch').value.toLowerCase();
         const list = document.getElementById('posProductList');
+        const resMap = getReservedMap();
         list.innerHTML = '';
         products.filter(p => p.ru.toLowerCase().includes(q) || p.hy.toLowerCase().includes(q)).forEach(p => {
-            list.innerHTML += '<div class="pos-item"><div><b>' + p.ru + '</b> <small>(' + p.price + ' AMD/' + p.unit + ', ост: ' + p.stock + ')</small></div><button class="qty-btn" onclick="addToPos(' + p.id + ')">+</button></div>';
+            const resQty = resMap[p.id] || 0;
+            const resBadge = resQty > 0 ? ' <span style="color:#c62828;font-weight:700;">(🔒 Резерв: ' + resQty + ' ' + p.unit + ')</span>' : '';
+            list.innerHTML += '<div class="pos-item"><div><b>' + p.ru + '</b> <small>(' + p.price + ' AMD/' + p.unit + ', ост: ' + p.stock + ')</small>' + resBadge + '</div><button class="qty-btn" onclick="addToPos(' + p.id + ')">+</button></div>';
         });
         renderPosCart();
     }
+
+
 
     function addToPos(id) {
         posCart[id] = posCart[id] ? Math.round((posCart[id] + 1) * 1000) / 1000 : 1;
