@@ -76,7 +76,11 @@
             <button class="btn green-btn" onclick="submitPosOrder()">✅ Оплата получена (Пробить чек)</button>
         </div>
     </div>
-    <div id="tab-stock" style="display:none;"><div id="stockManageList"></div></div>
+        <div id="tab-stock" style="display:none;">
+        <div class="box"><input type="text" class="search-input" id="stockSearch" oninput="renderStockManage()" placeholder="Поиск товара на складе (RU / HY)..."></div>
+        <div id="stockManageList"></div>
+    </div>
+
     <div id="tab-add" style="display:none;" class="box">
         <h4 style="margin-bottom:10px;">Добавить новую карточку товара</h4>
         <div class="form-group"><label>Категория (Арм / Рус)</label><input type="text" id="newCat" list="catSuggestions" value="Մրգեր / Фрукты"><datalist id="catSuggestions"></datalist></div>
@@ -137,8 +141,15 @@
     function roundAMD(val) { return Math.round(val / 10) * 10; }
 
     function formatCatLabel(rawCat) {
-        const parts = String(rawCat).split("/");
-        if (parts.length < 2) return rawCat;
+        const clean = String(rawCat).trim();
+        const fallback = {
+            "fruit": { hy: "Մրգեր", ru: "Фрукты" },
+            "veg": { hy: "Բանջարեղեն", ru: "Овощи" },
+            "greens": { hy: "Կանաչեղեն", ru: "Зелень" }
+        };
+        if (fallback[clean.toLowerCase()]) return fallback[clean.toLowerCase()][lang];
+        const parts = clean.split("/");
+        if (parts.length < 2) return clean;
         return lang === 'hy' ? parts[0].trim() : parts[1].trim();
     }
 
@@ -253,19 +264,20 @@
     }
 
     function renderProducts() {
-        const q = document.getElementById('searchInput').value.toLowerCase();
+        const q = document.getElementById('searchInput').value.toLowerCase().trim();
         const grid = document.getElementById('productGrid');
         const t = i18n[lang];
+        const gramLabel = lang === 'hy' ? '250գ' : '250г';
         grid.innerHTML = '';
         products.filter(p => (currentCat === 'all' || p.cat === currentCat) && (p.hy.toLowerCase().includes(q) || p.ru.toLowerCase().includes(q)))
         .forEach(p => {
             const qty = cart[p.id] || 0, unitLabel = t[p.unit], isOut = p.stock <= 0;
             const quickBtns = (p.unit === 'kg' && !isOut)
-                ? '<div class="quick-row"><button class="q-pill" onclick="setExactQty(' + p.id + ', 0.25)">250գ</button><button class="q-pill" onclick="setExactQty(' + p.id + ', 0.5)">0.5' + unitLabel + '</button><button class="q-pill" onclick="setExactQty(' + p.id + ', 1)">1' + unitLabel + '</button></div>'
+                ? '<div class="quick-row"><button class="q-pill" onclick="setExactQty(' + p.id + ', 0.25)">' + gramLabel + '</button><button class="q-pill" onclick="setExactQty(' + p.id + ', 0.5)">0.5' + unitLabel + '</button><button class="q-pill" onclick="setExactQty(' + p.id + ', 1)">1' + unitLabel + '</button></div>'
                 : '';
             const card = document.createElement('div');
             card.className = 'card' + (isOut ? ' out' : '');
-            card.innerHTML = '<div><img class="prod-img" src="' + p.img + '" alt=""><div class="item-name">' + p[lang] + '</div><div class="item-stock ' + (isOut ? 'zero' : '') + '">' + (isOut ? t.out : t.stock + ' ' + p.stock + ' ' + unitLabel) + '</div><div class="item-price">' + p.price + ' AMD / ' + unitLabel + '</div>' + quickBtns + '</div><div class="qty-controls"><button class="qty-btn" onclick="updateQty(' + p.id + ', -1)" ' + (qty === 0 ? 'disabled' : '') + '>−</button><input type="number" step="0.1" class="qty-input" value="' + qty + '" onchange="setExactQty(' + p.id + ', this.value)" ' + (isOut ? 'disabled' : '') + '><button class="qty-btn" onclick="updateQty(' + p.id + ', 1)" ' + (isOut || qty >= p.stock ? 'disabled' : '') + '>+</button></div>';
+            card.innerHTML = '<div><img class="prod-img" src="' + p.img + '" onerror="this.src=\'https://placehold.co\'" alt=""><div class="item-name">' + p[lang] + '</div><div class="item-stock ' + (isOut ? 'zero' : '') + '">' + (isOut ? t.out : t.stock + ' ' + p.stock + ' ' + unitLabel) + '</div><div class="item-price">' + p.price + ' AMD / ' + unitLabel + '</div>' + quickBtns + '</div><div class="qty-controls"><button class="qty-btn" onclick="updateQty(' + p.id + ', -1)" ' + (qty === 0 ? 'disabled' : '') + '>−</button><input type="number" step="0.1" class="qty-input" value="' + qty + '" onchange="setExactQty(' + p.id + ', this.value)" ' + (isOut ? 'disabled' : '') + '><button class="qty-btn" onclick="updateQty(' + p.id + ', 1)" ' + (isOut || qty >= p.stock ? 'disabled' : '') + '>+</button></div>';
             grid.appendChild(card);
         });
     }
@@ -411,10 +423,11 @@
         setTimeout(loadData, 1500);
     }
 
-        function renderStockManage() {
+    function renderStockManage() {
+        const q = (document.getElementById('stockSearch') ? document.getElementById('stockSearch').value : "").toLowerCase().trim();
         const box = document.getElementById('stockManageList');
         box.innerHTML = '';
-        products.forEach(p => {
+        products.filter(p => p.ru.toLowerCase().includes(q) || p.hy.toLowerCase().includes(q)).forEach(p => {
             box.innerHTML += '<div class="box">' +
                 '<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><b>' + p.ru + ' / ' + p.hy + '</b><span>Ост: <b>' + p.stock + ' ' + p.unit + '</b></span></div>' +
                 '<div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;margin-bottom:8px;align-items:end;">' +
