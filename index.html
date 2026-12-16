@@ -447,19 +447,27 @@
         setTimeout(loadData, 1800);
     }
 
-    function renderOrdersHistory() {
+        function renderOrdersHistory() {
         const box = document.getElementById('ordersHistoryList');
         box.innerHTML = '';
         orders.forEach(o => {
-            const isPending = o.status === "Ожидает оплаты";
+            const isPending = (String(o.status).trim() === "Ожидает оплаты");
             const color = o.profit >= 0 ? 'green' : 'red';
             let btns = '<span style="font-weight:700;">' + o.status + '</span>';
             if (isPending) {
-                btns = '<div style="display:flex;gap:6px;"><button class="btn green-btn" style="width:auto;padding:6px 10px;font-size:12px;" onclick="confirmOrder(\'' + o.orderId + '\')">💰 Оплачено</button><button class="btn red-btn" style="width:auto;padding:6px 10px;font-size:12px;" onclick="cancelOrder(\'' + o.orderId + '\')">✕ Отмена</button></div>';
+                btns = '<div style="display:flex;gap:6px;">' +
+                       '<button class="btn green-btn" style="width:auto;padding:6px 10px;font-size:12px;" onclick="confirmOrder(\'' + o.orderId + '\')">💰 Оплачено</button>' +
+                       '<button class="btn red-btn" style="width:auto;padding:6px 10px;font-size:12px;" onclick="cancelOrder(\'' + o.orderId + '\')">✕ Отмена</button>' +
+                       '</div>';
             }
-            box.innerHTML += '<div class="box"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><b>' + o.orderId + ' (' + o.type + ')</b><span>' + o.date + '</span></div><div style="font-size:13px;color:var(--muted);margin-bottom:4px;">' + o.client + ' • ' + o.payment + '</div><div style="display:flex;justify-content:space-between;align-items:center;"><span>Сумма: <b>' + o.total + ' AMD</b> | Прибыль: <b style="color:' + color + '">' + o.profit + ' AMD</b></span>' + btns + '</div></div>';
+            box.innerHTML += '<div class="box">' +
+                '<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><b>' + o.orderId + ' (' + o.type + ')</b><span>' + o.date + '</span></div>' +
+                '<div style="font-size:13px;color:var(--muted);margin-bottom:6px;">' + o.client + ' • ' + o.payment + '</div>' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;"><span>Сумма: <b>' + o.total + ' AMD</b> | Прибыль: <b style="color:' + color + '">' + o.profit + ' AMD</b></span>' + btns + '</div>' +
+                '</div>';
         });
     }
+
 
     async function confirmOrder(orderId) {
         await postApi({ action: "confirm_order", pin: adminPin, orderId });
