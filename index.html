@@ -125,22 +125,57 @@ if (fb[c.toLowerCase()]) return fb[c.toLowerCase()][lang];
 const p = c.split("/"); return p.length < 2 ? c : (lang === 'hy' ? p[0].trim() : p[1].trim());
 }
 async function loadData() {
-document.getElementById('loader').style.display = 'block';
-try {
-const res = await fetch(API_URL), data = await res.json();
-if (data.config) Object.assign(SHOP_CFG, data.config);
-if (SHOP_CFG.themeColor) document.documentElement.style.setProperty('--primary', SHOP_CFG.themeColor);
-products = data.products || []; orders = data.orders || [];
-document.getElementById('loader').style.display = 'none';
-if (!adminPin) document.getElementById('storeView').style.display = 'block';
-applyTexts(); renderCategories(); renderProducts();
-if (adminPin) { renderPos(); renderStockManage(); renderOrdersHistory(); }
-} catch (e) { document.getElementById('loader').innerText = "Error loading API_URL"; }
+  document.getElementById('loader').style.display = 'block';
+  try {
+    const res = await fetch(API_URL);
+    const data = await res.json();
+    if (data.config) Object.assign(SHOP_CFG, data.config);
+    if (SHOP_CFG.themeColor) document.documentElement.style.setProperty('--primary', SHOP_CFG.themeColor);
+    
+    products = data.products || [];
+    
+    // Если администратор уже вошёл в сессию, подгружаем защищённые заказы и себестоимость
+    if (adminPin) {
+      await fetchAdminData(adminPin);
+    }
+
+    document.getElementById('loader').style.display = 'none';
+    if (!adminPin) document.getElementById('storeView').style.display = 'block';
+    applyTexts(); renderCategories(); renderProducts();
+    if (adminPin) { renderPos(); renderStockManage(); renderOrdersHistory(); }
+  } catch (e) {
+    document.getElementById('loader').innerText = "Error loading API_URL";
+  }
 }
+
 async function postApi(payload) {
-await fetch(API_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
-return { ok: true };
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    return await res.json();
+  } catch (e) {
+    return { ok: false, error: "Network error" };
+  }
 }
+
+async function fetchAdminData(pin) {
+  const res = await postApi({ action: "get_admin_data", pin: pin });
+  if (res && res.ok) {
+    orders = res.orders || [];
+    if (res.adminProducts) {
+      res.adminProducts.forEach(ap => {
+        const p = products.find(x => x.id == ap.id);
+        if (p) p.cost = ap.cost;
+      });
+    }
+    return true;
+  }
+  return false;
+}
+
 function applyTexts() {
 const t = i18n[lang], df = Number(SHOP_CFG.deliveryCost) || 0;
 document.getElementById('langBtn').innerText = t.btnLang;
@@ -333,22 +368,45 @@ function sendOnlineOrder(m) {
     const enc = encodeURIComponent(txt);
     window.location.href = (m === 'tg') ? ("https://t.me" + "/" + SHOP_CFG.telegramUsername + "?text=" + enc) : ("viber://chat?number=" + encodeURIComponent(SHOP_CFG.viberPhone) + "&text=" + enc);
 }
-function toggleAdminMode() {
-    const t = i18n[lang];
-    if (adminPin) {
-        adminPin = ""; document.getElementById('adminView').style.display = 'none';
-        document.getElementById('storeView').style.display = 'block';
-        document.getElementById('adminToggleBtn').innerText = t.adminBtnOpen;
-        updateCartBar(); return;
-    }
-    const pin = prompt(t.pinPrompt); if (!pin) return;
-    if (pin === "1234") {
-        adminPin = pin; document.getElementById('storeView').style.display = 'none';
-        document.getElementById('cartBar').classList.remove('visible');
-        document.getElementById('adminView').style.display = 'block';
-        applyTexts(); renderPos(); renderStockManage(); renderOrdersHistory();
-    } else alert(t.pinWrong);
+async function toggleAdminMode() {
+  const t = i18n[lang];
+  if (adminPin) {
+    adminPin = "";
+    orders = []; // Очищаем заказы из памяти при выходе из кассы
+    document.getElementById('adminView').style.display = 'none';
+    document.getElementById('storeView').style.display = 'block';
+    document.getElementById('adminToggleBtn').innerText = t.adminBtnOpen;
+    updateCartBar();
+    return;
+  }
+
+  const pin = prompt(t.pinPrompt);
+  if (!pin) return;
+
+  const btn = document.getElementById('adminToggleBtn');
+  const oldText = btn.innerText;
+  btn.innerText = "⏳...";
+  btn.disabled = true;
+
+  const isSuccess = await fetchAdminData(pin.trim());
+
+  btn.disabled = false;
+  btn.innerText = oldText;
+
+  if (isSuccess) {
+    adminPin = pin.trim();
+    document.getElementById('storeView').style.display = 'none';
+    document.getElementById('cartBar').classList.remove('visible');
+    document.getElementById('adminView').style.display = 'block';
+    applyTexts();
+    renderPos();
+    renderStockManage();
+    renderOrdersHistory();
+  } else {
+    alert(t.pinWrong);
+  }
 }
+
 function switchTab(tab, btn) {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
