@@ -110,6 +110,7 @@
     th, td { padding: 8px; border-bottom: 1px solid var(--border); text-align: left; }
     .stock-input { width: 72px; padding: 5px; border: 1px solid var(--border); border-radius: 6px; }
     .btn-sm { padding: 5px 10px; border-radius: 6px; border: none; background: var(--primary); color: #fff; cursor: pointer; font-size: 12px; font-weight: 600; }
+    .btn-del { background: var(--danger); margin-left: 4px; }
 
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .form-grid input, .form-grid select, .settings-box input {
@@ -164,10 +165,14 @@
     .order-fields input, .order-fields select { padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; width: 100%; background: #fff; }
     .delivery-hint { font-size: 12px; color: var(--primary-dark); background: #ecfdf5; padding: 7px 10px; border-radius: 8px; line-height: 1.35; }
     .pay-hint { background: #ecfdf5; border: 1px solid #a7f3d0; padding: 9px 10px; border-radius: 8px; font-size: 12px; color: #065f46; display: none; line-height: 1.4; }
+    .order-saved-banner {
+      display: none; background: #ecfdf5; border: 1px solid #34d399; color: #065f46;
+      padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; margin-top: 8px;
+    }
     .msg-links { display: flex; gap: 6px; margin-top: 8px; }
     .msg-links a {
-      flex: 1; text-align: center; padding: 9px 4px; border-radius: 8px; text-decoration: none;
-      color: #fff; font-weight: 600; font-size: 12px;
+      flex: 1; text-align: center; padding: 10px 4px; border-radius: 8px; text-decoration: none;
+      color: #fff; font-weight: 700; font-size: 12px;
     }
   </style>
 </head>
@@ -203,7 +208,7 @@
 
     <div id="tab-pos">
       <p id="posHint" style="font-size:13px; color:#4b5563; margin-bottom:8px;">
-        Ընտրեք ապրանքները կամ մուտքագրեք կշեռքի ցուցմունքը (կամ գրեք սկիզբը որոնման մեջ)՝
+        Ընտրեք ապրանքները կամ մուտքագրեք կշեռքի ցուցմունքը՝
       </p>
       <div class="pos-box">
         <div class="pos-row">
@@ -234,25 +239,21 @@
           <div id="posTransferDetails" style="margin-bottom:6px; font-weight:600;"></div>
           <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
             <input type="checkbox" id="posTransferConfirmed" onchange="updatePosCalc()" />
-            <span id="posTransferCheckLabel">Մուտքը հաստատված է / Поступление подтверждено</span>
+            <span id="posTransferCheckLabel">Մուտքը հաստատված է</span>
           </label>
         </div>
       </div>
 
       <div class="pos-actions">
-        <button class="btn-submit btn-writeoff" id="writeoffBtn" onclick="submitPos('writeoff')">
-          🧾 Փակել չեկը (Վաճառք)
-        </button>
-        <button class="btn-submit btn-spoilage" id="spoilageBtn" onclick="submitPos('spoilage')">
-          📉 Խոտան / Դուրս գրում
-        </button>
+        <button class="btn-submit btn-writeoff" id="writeoffBtn" onclick="submitPos('writeoff')">🧾 Փակել չեկը (Վաճառք)</button>
+        <button class="btn-submit btn-spoilage" id="spoilageBtn" onclick="submitPos('spoilage')">📉 Խոտան / Դուրս գրում</button>
       </div>
     </div>
 
     <div id="tab-stock" style="display:none;" class="table-wrap">
       <table>
         <thead>
-          <tr><th id="th-prod">Ապրանք</th><th id="th-price">Գին</th><th id="th-rem">Մնացորդ</th><th></th></tr>
+          <tr><th id="th-prod">Ապրանք</th><th id="th-price">Գին</th><th id="th-rem">Մնացորդ</th><th id="th-act">Գործողություն</th></tr>
         </thead>
         <tbody id="stockTableBody"></tbody>
       </table>
@@ -261,10 +262,10 @@
     <div id="tab-add" style="display:none;">
       <div class="form-grid">
         <select id="presetCatSelect" onchange="applyPresetCat()" style="grid-column: span 2;">
-          <option value="">-- Ընտրել կատեգորիա կամ գրել նորը --</option>
+          <option value="">-- Ընտրել կատեգորիա --</option>
         </select>
-        <input id="newCatHy" placeholder="Կատեգորիա ՀԱՅ (օր. Մրգեր)" />
-        <input id="newCatRu" placeholder="Категория РУС (напр. Фрукты)" />
+        <input id="newCatHy" placeholder="Կատեգորիա ՀԱՅ" />
+        <input id="newCatRu" placeholder="Категория РУС" />
         <input id="newNameHy" placeholder="Անվանում ՀԱՅ" />
         <input id="newNameRu" placeholder="Название РУС" />
         <input id="newPrice" type="number" placeholder="Գին / Цена (AMD)" />
@@ -272,11 +273,11 @@
           <option value="кг">կգ / кг</option>
           <option value="шт">հատ / шт</option>
         </select>
-        <input id="newStock" type="number" step="0.1" placeholder="Քանակ / Количество" value="10" />
-        <input id="newImage" placeholder="Ֆոտո ֆայլ (օր. kiwi.jpg) կամ URL" oninput="previewImageUrl()" />
+        <input id="newStock" type="number" step="0.1" placeholder="Քանակ" value="10" />
+        <input id="newImage" placeholder="Ֆոտո ֆայլ կամ URL" oninput="previewImageUrl()" />
         <div style="grid-column: span 2; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
           <label style="font-size:12px; color:var(--muted);">
-            📷 Նախադիտել ֆայլը սարքից:
+            📷 Նախադիտել ֆայլը:
             <input type="file" id="localPhotoFile" accept="image/*" onchange="handleLocalPhoto(this)" style="margin-top:4px;" />
           </label>
           <img id="newPhotoPreview" class="photo-preview" alt="Preview" />
@@ -298,10 +299,10 @@
     </div>
 
     <div id="tab-set" style="display:none;" class="settings-box">
-      <label id="lbl-pin">🔐 PIN-կոդ դրամարկղի համար / ПИН-код кассы</label>
+      <label id="lbl-pin">🔐 PIN-կոդ դրամարկղի համար</label>
       <input id="setPin" type="text" placeholder="Оставьте пустым, чтобы не менять" />
 
-      <label id="lbl-pay">💳 Հեռախոս / Idram / Քարտ փոխանցման համար / Реквизиты для перевода</label>
+      <label id="lbl-pay">💳 Փոխանցման ռեկվիզիտներ</label>
       <input id="setPay" type="text" placeholder="+374 XX XXXXXX / Idram / Card" />
 
       <div class="settings-row-2">
@@ -317,25 +318,25 @@
 
       <div class="settings-row-2">
         <div>
-          <label id="lbl-heavy-kg">⚖️ Հավելավճար ծանր բեռի համար (կգ-ից)</label>
+          <label id="lbl-heavy-kg">⚖️ Ծանր բեռի շեմ (կգ)</label>
           <input id="setHeavyKg" type="number" step="0.5" placeholder="5" />
         </div>
         <div>
-          <label id="lbl-heavy-fee">➕ Հավելավճար ծանր բեռի համար (AMD)</label>
+          <label id="lbl-heavy-fee">➕ Հավելավճար քաշի համար (AMD)</label>
           <input id="setHeavyFee" type="number" placeholder="300" />
         </div>
       </div>
 
-      <label id="lbl-far-fee">🗺️ Հեռավոր գոտու հավելավճար (AMD) / Доплата за дальнюю зону</label>
+      <label id="lbl-far-fee">🗺️ Հեռավոր գոտու հավելավճար (AMD)</label>
       <input id="setFarFee" type="number" placeholder="500" />
 
-      <label id="lbl-tg">✈️ Telegram լոգին (առանց @) / Логин Telegram</label>
+      <label id="lbl-tg">✈️ Telegram լոգին (առանց @)</label>
       <input id="setTg" type="text" placeholder="ijevan_lavka" />
 
-      <label id="lbl-vb">📞 Viber հեռախոսահամար / Номер Viber (+374...)</label>
+      <label id="lbl-vb">📞 Viber հեռախոսահամար</label>
       <input id="setViber" type="text" placeholder="+37494000000" />
 
-      <label id="lbl-wa">💬 WhatsApp հեռախոսահամար / Номер WhatsApp (374...)</label>
+      <label id="lbl-wa">💬 WhatsApp հեռախոսահամար</label>
       <input id="setWa" type="text" placeholder="37494000000" />
 
       <button class="btn-submit" id="saveSetBtn" onclick="saveSettings()">💾 Պահպանել կարգավորումները</button>
@@ -343,7 +344,7 @@
   </div>
 
   <div class="toolbar-row">
-    <input type="text" id="searchInput" class="search-box" placeholder="🔍 Որոնել (հայերեն կամ ռուսերեն)..." oninput="renderProducts()" />
+    <input type="text" id="searchInput" class="search-box" placeholder="🔍 Որոնել..." oninput="renderProducts()" />
     <button class="btn-refresh" id="refreshCatalogBtn" onclick="init(true)">🔄</button>
   </div>
   <div id="categoryBar" class="categories"></div>
@@ -362,7 +363,7 @@
       <button class="close-btn" onclick="document.getElementById('pinModal').classList.remove('open')">×</button>
     </div>
     <input id="pinInput" type="password" inputmode="numeric" placeholder="••••" onkeydown="if(event.key==='Enter') checkPin()" style="width:100%; padding:12px; font-size:20px; text-align:center; border:1px solid var(--border); border-radius:10px; letter-spacing:6px;" />
-    <button class="btn-submit" id="pinSubmitBtn" onclick="checkPin()">Մուտք / Войти</button>
+    <button class="btn-submit" id="pinSubmitBtn" onclick="checkPin()">Մուտք</button>
   </div>
 </div>
 
@@ -404,26 +405,35 @@
 
       <select id="deliveryZone" onchange="updateCartModalTotals()">
         <option value="city" id="opt-zone-city">Քաղաք / Իջևան (բազային սակագին)</option>
-        <option value="far" id="opt-zone-far">Հեռավոր գոտի / Գյուղեր (+հավելավճար)</option>
+        <option value="far" id="opt-zone-far">Հեռավոր գոտի (+հավելավճար)</option>
       </select>
 
       <div id="delCalcBreakdown" class="delivery-hint"></div>
       <div id="freeDelHint" class="delivery-hint" style="display:none;"></div>
 
-      <input id="custAddress" placeholder="Առաքման հասցե (փողոց, տուն, բն.)" />
-      <input id="custComment" placeholder="Մեկնաբանություն (օր. մանրադրամ 5000-ից)" />
+      <input id="custAddress" placeholder="Առաքման հասցե" />
+      <input id="custComment" placeholder="Մեկնաբանություն" />
 
       <select id="paymentType" onchange="togglePayHint()">
         <option value="Наличные" id="opt-cash">Կանխիկ / Наличные</option>
-        <option value="Перевод" id="opt-card">Փոխանցում հեռախոսով / դրամապանակ / քարտ</option>
+        <option value="Перевод" id="opt-card">Փոխանցում / Перевод</option>
       </select>
       <div id="payHintBox" class="pay-hint"></div>
 
-      <button class="btn-submit" id="confirmOrderBtn" onclick="submitCustomerOrder()">✅ Հաստատել պատվերը</button>
+      <label id="lbl-messenger-channel" style="font-size:12px; font-weight:600; color:#374151; margin-top:2px;">Ուղարկել մեսենջերով</label>
+      <select id="messengerChannel" onchange="syncMessengerButtons()">
+        <option value="telegram">Telegram</option>
+        <option value="viber">Viber</option>
+        <option value="whatsapp">WhatsApp</option>
+      </select>
+
+      <div id="orderSavedBanner" class="order-saved-banner"></div>
+
+      <button class="btn-submit" id="confirmOrderBtn" onclick="submitAndOpenMessenger()">✅ Հաստատել և բացել մեսենջերը</button>
       <div class="msg-links">
-        <a id="tgLink" href="#" target="_blank" style="background:#0088cc;">Telegram</a>
-        <a id="viberLink" href="#" target="_blank" style="background:#7360f2;">Viber</a>
-        <a id="waLink" href="#" target="_blank" style="background:#25D366;">WhatsApp</a>
+        <a id="tgLink" href="#" target="_blank" rel="noopener noreferrer" style="background:#0088cc;">Telegram</a>
+        <a id="viberLink" href="#" target="_blank" rel="noopener noreferrer" style="background:#7360f2;">Viber</a>
+        <a id="waLink" href="#" target="_blank" rel="noopener noreferrer" style="background:#25D366;">WhatsApp</a>
       </div>
     </div>
   </div>
@@ -443,6 +453,7 @@
   let isAdminUnlocked = sessionStorage.getItem("lavka_admin") === "1" && !!adminPin;
   let isSubmitting = false;
   let localPhotoDataUrl = "";
+  let lastOrderMsgText = "";
 
   let settings = JSON.parse(localStorage.getItem("lavka_settings") || "null") || {
     deliveryPrice: "500",
@@ -461,54 +472,67 @@
       langBtn: "🔄 РУС", title: "Թարմ Մրգեր և Բանջարեղեն", sub: "Առաքում և ինքնաբերում • Իջևան",
       adminBtn: "🔐 Դրամարկղ", backShop: "🏪 Վերադառնալ խանութ",
       tPos: "🧾 Դրամարկղ", tStock: "📦 Պահեստ", tAdd: "➕ Ապրանք", tLog: "📋 Մատյան", tSet: "⚙️ Կարգավորումներ",
-      posHint: "Ընտրեք ապրանքները կամ մուտքագրեք քաշը/քանակը և սեղմեք՝",
+      posHint: "Ընտրեք ապրանքները կամ մուտքագրեք կշեռքի ցուցմունքը՝",
       posSum: "Գումարը չեկում՝", posPay: "Վճարման եղանակ", posCash: "Ստացված կանխիկ (AMD)",
       posOptCash: "Կանխիկ / Наличные", posOptTransfer: "Փոխանցում / Перевод",
       posChange: "Մանր (կլորացված մինչև 10 դրամ)՝",
       posTransferCheck: "Փոխանցման մուտքը ստուգված և հաստատված է",
       writeoff: "🧾 Փակել չեկը (Վաճառք)", spoilage: "📉 Խոտան / Դուրս գրում",
-      thProd: "Ապրանք", thPrice: "Գին", thRem: "Մնացորդ", addBtn: "➕ Ավելացնել ապրանք",
-      saveSet: "💾 Պահպանել կարգավորումները", search: "🔍 Որոնել (հայերեն կամ ռուսերեն)...",
+      thProd: "Ապրանք", thPrice: "Գին", thRem: "Մնացորդ", thAct: "Գործողություն", addBtn: "➕ Ավելացնել ապրանք",
+      saveSet: "💾 Պահպանել կարգավորումները", search: "🔍 Որոնել...",
       cart: "Զամբյուղ", emptyCart: "Զամբյուղը դատարկ է", modalTitle: "Ձեր պատվերը",
       sumGoods: "Ապրանքներ՝", sumWeight: "Քաշը՝", sumDel: "Առաքում՝", total: "Ընդամենը՝",
       custName: "Ձեր անունը", custPhone: "Հեռախոսահամար (+374...)",
-      custAddress: "Առաքման հասցե (փողոց, տուն, բն.)", custComment: "Մեկնաբանություն (օր. մանրադրամ 5000-ից)",
+      custAddress: "Առաքման հասցե", custComment: "Մեկնաբանություն",
       optDel: "Առաքում", optPick: "Ինքնաբերում (միայն հեռախոս)",
-      optZoneCity: "Քաղաք / Իջևան (բազային սակագին)",
-      optZoneFar: "Հեռավոր գոտի / Գյուղեր (+հավելավճար)",
-      optCash: "Կանխիկ / Наличные", optCard: "Փոխանցում հեռախոսով / դրամապանակ / քարտ",
-      confirm: "✅ Հաստատել պատվերը", inStock: "Պահեստում", outOfStock: "Ավարտվել է", all: "Բոլորը",
+      optZoneCity: "Քաղաք / Իջևան (բազային սակագին)", optZoneFar: "Հեռավոր գոտի (+հավելավճար)",
+      optCash: "Կանխիկ / Наличные", optCard: "Փոխանցում / Перевод",
+      confirm: "✅ Հաստատել և բացել մեսենջերը", inStock: "Պահեստում", outOfStock: "Ավարտվել է", all: "Բոլորը",
+      fltAll: "Բոլորը (30 օր)", fltOrder: "🛒 Պատվերներ", fltWriteoff: "🧾 Դրամարկղ", fltSpoilage: "📉 Խոտան", refreshLog: "🔄 Թարմացնել",
+      lblPin: "🔐 PIN-կոդ դրամարկղի համար", lblPay: "💳 Փոխանցման ռեկվիզիտներ",
+      lblDelPrice: "🚚 Բազային առաքում (AMD)", lblDelFree: "🎁 Անվճար առաքում սկսած (AMD)",
+      lblHeavyKg: "⚖️ Ծանր բեռի շեմ (կգ)", lblHeavyFee: "➕ Հավելավճար քաշի համար (AMD)",
+      lblFarFee: "🗺️ Հեռավոր գոտու հավելավճար (AMD)", lblTg: "✈️ Telegram լոգին (առանց @)",
+      lblVb: "📞 Viber հեռախոսահամար", lblWa: "💬 WhatsApp հեռախոսահամար",
+      lblChannel: "Ուղարկել մեսենջերով",
       pinTitle: "🔐 Մուտքագրեք PIN-կոդը", pinBtn: "Մուտք", wrongPin: "Սխալ PIN-կոդ",
-      needPhone: "Խնդրում ենք մուտքագրել հեռախոսահամարը", needAddr: "Խնդրում ենք մուտքագրել առաքման հասցեն",
-      needTransferConfirm: "Հաստատեք փոխանցման մուտքը կամ ընտրեք կանխիկ",
-      freeDel: "Անվճար", freeDelNeed: "Անվճար առաքման համար ավելացրեք ևս"
+      needPhone: "Մուտքագրեք հեռախոսահամարը", needAddr: "Մուտքագրեք առաքման հասցեն",
+      needTransferConfirm: "Հաստատեք փոխանցման մուտքը",
+      freeDel: "Անվճար", freeDelNeed: "Անվճար առաքման համար ավելացրեք ևս",
+      orderSaved: "✅ Պատվերը պահպանված է (սպասում է վճարմանը)։ Սեղմեք մեսենջերի կոճակը։"
     },
     ru: {
       langBtn: "🔄 ՀԱՅ", title: "Свежие Фрукты и Овощи", sub: "Доставка и самовывоз • Иджеван",
       adminBtn: "🔐 Касса", backShop: "🏪 Вернуться на витрину",
       tPos: "🧾 Касса", tStock: "📦 Склад", tAdd: "➕ Товар", tLog: "📋 Журнал", tSet: "⚙️ Настройки",
-      posHint: "Выберите товары или введите вес с весов (начните вводить название на арм. или рус.) и нажмите:",
+      posHint: "Выберите товары или введите вес с весов:",
       posSum: "Сумма чека:", posPay: "Способ оплаты", posCash: "Внесено наличными (AMD)",
-      posOptCash: "Наличные", posOptTransfer: "Перевод по телефону / кошельку / карте",
+      posOptCash: "Наличные", posOptTransfer: "Перевод",
       posChange: "Сдача (округление до 10 драм):",
       posTransferCheck: "Поступление перевода проверено и подтверждено",
       writeoff: "🧾 Пробить чек (Продажа)", spoilage: "📉 Брак / Списание",
-      thProd: "Товар", thPrice: "Цена", thRem: "Остаток", addBtn: "➕ Добавить товар",
-      saveSet: "💾 Сохранить настройки", search: "🔍 Поиск (начало названия на арм. или рус.)...",
+      thProd: "Товар", thPrice: "Цена", thRem: "Остаток", thAct: "Действие", addBtn: "➕ Добавить товар",
+      saveSet: "💾 Сохранить настройки", search: "🔍 Поиск...",
       cart: "Корзина", emptyCart: "Корзина пуста", modalTitle: "Ваш заказ",
-      sumGoods: "Товары:", sumWeight: "Вес (кг):", sumDel: "Доставка:", total: "Итого:",
+      sumGoods: "Товары:", sumWeight: "Вес:", sumDel: "Доставка:", total: "Итого:",
       custName: "Ваше имя", custPhone: "Телефон (+374...)",
-      custAddress: "Адрес доставки (улица, дом, кв.)", custComment: "Комментарий (напр. сдача с 5000)",
+      custAddress: "Адрес доставки", custComment: "Комментарий",
       optDel: "Доставка", optPick: "Самовывоз (нужен только телефон)",
-      optZoneCity: "Город / Иджеван (базовый тариф)",
-      optZoneFar: "Дальняя зона / Сёла (+доплата за дальность)",
-      optCash: "Наличные", optCard: "Перевод по телефону / кошельку / карте",
-      confirm: "✅ Подтвердить заказ", inStock: "В наличии", outOfStock: "Закончился", all: "Все",
+      optZoneCity: "Город / Иджеван (базовый тариф)", optZoneFar: "Дальняя зона (+доплата)",
+      optCash: "Наличные", optCard: "Перевод",
+      confirm: "✅ Подтвердить и открыть мессенджер", inStock: "В наличии", outOfStock: "Закончился", all: "Все",
+      fltAll: "Все (30 дн.)", fltOrder: "🛒 Заказы", fltWriteoff: "🧾 Касса", fltSpoilage: "📉 Брак", refreshLog: "🔄 Обновить",
+      lblPin: "🔐 ПИН-код кассы", lblPay: "💳 Реквизиты для перевода",
+      lblDelPrice: "🚚 Базовая доставка (AMD)", lblDelFree: "🎁 Бесплатная доставка от (AMD)",
+      lblHeavyKg: "⚖️ Порог веса (кг)", lblHeavyFee: "➕ Доплата за вес (AMD)",
+      lblFarFee: "🗺️ Доплата за дальнюю зону (AMD)", lblTg: "✈️ Логин Telegram (без @)",
+      lblVb: "📞 Номер Viber", lblWa: "💬 Номер WhatsApp",
+      lblChannel: "Отправить через мессенджер",
       pinTitle: "🔐 Введите ПИН-код", pinBtn: "Войти", wrongPin: "Неверный ПИН-код",
-      needPhone: "Пожалуйста, укажите номер телефона для подтверждения заказа",
-      needAddr: "Пожалуйста, укажите адрес доставки",
-      needTransferConfirm: "Отметьте подтверждение поступления перевода",
-      freeDel: "Бесплатно", freeDelNeed: "До бесплатной доставки добавьте ещё"
+      needPhone: "Укажите номер телефона", needAddr: "Укажите адрес доставки",
+      needTransferConfirm: "Отметьте подтверждение перевода",
+      freeDel: "Бесплатно", freeDelNeed: "До бесплатной доставки добавьте ещё",
+      orderSaved: "✅ Заказ сохранён (ожидает оплаты). Нажмите кнопку мессенджера ниже."
     }
   };
 
@@ -550,7 +574,6 @@
 
   function applySettingsToInputs() {
     document.getElementById("setPin").value = "";
-    document.getElementById("setPin").placeholder = "Оставьте пустым, чтобы не менять";
     document.getElementById("setDelPrice").value = settings.deliveryPrice ?? "500";
     document.getElementById("setDelFree").value = settings.freeDeliveryFrom ?? "20000";
     document.getElementById("setHeavyKg").value = settings.heavyKgThreshold ?? "5";
@@ -561,10 +584,9 @@
     document.getElementById("setWa").value = settings.whatsapp || "";
     document.getElementById("setPay").value = settings.paymentInfo || "";
 
-    document.getElementById("payHintBox").innerHTML =
-      `💳 <strong>Перевод / Փոխանցում:</strong> ${settings.paymentInfo || ""}`;
-    document.getElementById("posTransferDetails").textContent =
-      `💳 Реквизиты для перевода: ${settings.paymentInfo || ""}`;
+    document.getElementById("payHintBox").innerHTML = `💳 <strong>${settings.paymentInfo || ""}</strong>`;
+    document.getElementById("posTransferDetails").textContent = `💳 ${settings.paymentInfo || ""}`;
+    syncMessengerButtons();
   }
 
   function toggleLang() {
@@ -582,50 +604,35 @@
 
   function applyLanguage() {
     const t = I18N[lang];
-    document.getElementById("langBtn").textContent = t.langBtn;
-    document.getElementById("siteTitle").textContent = t.title;
-    document.getElementById("siteSub").textContent = t.sub;
-    document.getElementById("adminToggleBtn").textContent = t.adminBtn;
-    document.getElementById("backToShopBtn").textContent = t.backShop;
-    document.getElementById("t-pos").textContent = t.tPos;
-    document.getElementById("t-stock").textContent = t.tStock;
-    document.getElementById("t-add").textContent = t.tAdd;
-    document.getElementById("t-log").textContent = t.tLog;
-    document.getElementById("t-set").textContent = t.tSet;
-    document.getElementById("posHint").textContent = t.posHint;
-    document.getElementById("posSumLabel").textContent = t.posSum;
-    document.getElementById("lbl-pos-pay").textContent = t.posPay;
-    document.getElementById("lbl-pos-cash").textContent = t.posCash;
-    document.getElementById("posOptCash").textContent = t.posOptCash;
-    document.getElementById("posOptTransfer").textContent = t.posOptTransfer;
-    document.getElementById("posChangeLabel").textContent = t.posChange;
-    document.getElementById("posTransferCheckLabel").textContent = t.posTransferCheck;
-    document.getElementById("writeoffBtn").textContent = t.writeoff;
-    document.getElementById("spoilageBtn").textContent = t.spoilage;
-    document.getElementById("th-prod").textContent = t.thProd;
-    document.getElementById("th-price").textContent = t.thPrice;
-    document.getElementById("th-rem").textContent = t.thRem;
-    document.getElementById("addProdBtn").textContent = t.addBtn;
-    document.getElementById("saveSetBtn").textContent = t.saveSet;
+    const map = {
+      langBtn: t.langBtn, siteTitle: t.title, siteSub: t.sub, adminToggleBtn: t.adminBtn,
+      backToShopBtn: t.backShop, "t-pos": t.tPos, "t-stock": t.tStock, "t-add": t.tAdd,
+      "t-log": t.tLog, "t-set": t.tSet, posHint: t.posHint, posSumLabel: t.posSum,
+      "lbl-pos-pay": t.posPay, "lbl-pos-cash": t.posCash, posOptCash: t.posOptCash,
+      posOptTransfer: t.posOptTransfer, posChangeLabel: t.posChange,
+      posTransferCheckLabel: t.posTransferCheck, writeoffBtn: t.writeoff, spoilageBtn: t.spoilage,
+      "th-prod": t.thProd, "th-price": t.thPrice, "th-rem": t.thRem, "th-act": t.thAct,
+      addProdBtn: t.addBtn, saveSetBtn: t.saveSet, modalTitle: t.modalTitle,
+      sumGoodsLabel: t.sumGoods, sumWeightLabel: t.sumWeight, sumDelLabel: t.sumDel,
+      sumTotalLabel: t.total, "opt-del": t.optDel, "opt-pick": t.optPick,
+      "opt-zone-city": t.optZoneCity, "opt-zone-far": t.optZoneFar,
+      "opt-cash": t.optCash, "opt-card": t.optCard, confirmOrderBtn: t.confirm,
+      "flt-all": t.fltAll, "flt-order": t.fltOrder, "flt-writeoff": t.fltWriteoff,
+      "flt-spoilage": t.fltSpoilage, refreshLogBtn: t.refreshLog,
+      "lbl-pin": t.lblPin, "lbl-pay": t.lblPay, "lbl-del-price": t.lblDelPrice,
+      "lbl-del-free": t.lblDelFree, "lbl-heavy-kg": t.lblHeavyKg, "lbl-heavy-fee": t.lblHeavyFee,
+      "lbl-far-fee": t.lblFarFee, "lbl-tg": t.lblTg, "lbl-vb": t.lblVb, "lbl-wa": t.lblWa,
+      "lbl-messenger-channel": t.lblChannel, pinModalTitle: t.pinTitle, pinSubmitBtn: t.pinBtn
+    };
+    Object.entries(map).forEach(([id, val]) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    });
     document.getElementById("searchInput").placeholder = t.search;
-    document.getElementById("modalTitle").textContent = t.modalTitle;
-    document.getElementById("sumGoodsLabel").textContent = t.sumGoods;
-    document.getElementById("sumWeightLabel").textContent = t.sumWeight;
-    document.getElementById("sumDelLabel").textContent = t.sumDel;
-    document.getElementById("sumTotalLabel").textContent = t.total;
     document.getElementById("custName").placeholder = t.custName;
     document.getElementById("custPhone").placeholder = t.custPhone;
     document.getElementById("custAddress").placeholder = t.custAddress;
     document.getElementById("custComment").placeholder = t.custComment;
-    document.getElementById("opt-del").textContent = t.optDel;
-    document.getElementById("opt-pick").textContent = t.optPick;
-    document.getElementById("opt-zone-city").textContent = t.optZoneCity;
-    document.getElementById("opt-zone-far").textContent = t.optZoneFar;
-    document.getElementById("opt-cash").textContent = t.optCash;
-    document.getElementById("opt-card").textContent = t.optCard;
-    document.getElementById("confirmOrderBtn").textContent = t.confirm;
-    document.getElementById("pinModalTitle").textContent = t.pinTitle;
-    document.getElementById("pinSubmitBtn").textContent = t.pinBtn;
   }
 
   function openPinOrAdmin() {
@@ -659,7 +666,7 @@
         alert(I18N[lang].wrongPin);
       }
     } catch (err) {
-      alert("Ошибка соединения с сервером: " + err.message);
+      alert("Ошибка соединения: " + err.message);
     }
   }
 
@@ -709,7 +716,7 @@
   function populatePresetCategories() {
     const sel = document.getElementById("presetCatSelect");
     const unique = getUniqueCategories();
-    let html = `<option value="">-- ${lang === 'hy' ? 'Ընտրել կատեգորիա կամ գրել նորը' : 'Выбрать категорию или ввести новую'} --</option>`;
+    let html = `<option value="">-- ${lang === 'hy' ? 'Ընտրել կատեգորիա' : 'Выбрать категорию'} --</option>`;
     unique.forEach((pair, key) => {
       html += `<option value="${key}">${pair.hy} / ${pair.ru}</option>`;
     });
@@ -759,7 +766,7 @@
           <div class="card-body">
             <div>
               <div class="card-title">${name}</div>
-              <div class="card-stock">${stockNum > 0 ? `${I18N[lang].inStock}: <span id="stk-lbl-${p.id}">${stockNum}</span> ${unitLabel}` : I18N[lang].outOfStock}</div>
+              <div class="card-stock">${stockNum > 0 ? `${I18N[lang].inStock}: <span>${stockNum}</span> ${unitLabel}` : I18N[lang].outOfStock}</div>
               <div class="card-price">${p.price} AMD / ${unitLabel}</div>
             </div>
             <div class="qty-controls">
@@ -838,15 +845,13 @@
       writeoffBtn.disabled = false;
 
       const given = Number(document.getElementById("posCashGiven").value) || 0;
-      const rawChange = given > total ? given - total : 0;
-      const roundedChange = roundTo10(rawChange);
-      document.getElementById("posChangeVal").textContent = `${roundedChange} AMD`;
+      const change = given > total ? roundTo10(given - total) : 0;
+      document.getElementById("posChangeVal").textContent = `${change} AMD`;
     } else {
       cashWrap.style.display = "none";
       cashBox.style.display = "none";
       trBox.style.display = "block";
-      const confirmed = document.getElementById("posTransferConfirmed").checked;
-      writeoffBtn.disabled = !confirmed;
+      writeoffBtn.disabled = !document.getElementById("posTransferConfirmed").checked;
     }
   }
 
@@ -866,29 +871,24 @@
 
     let cost = basePrice;
     const parts = [`${lang === 'hy' ? 'Բազային' : 'База'}: ${basePrice} AMD`];
-
     if (zone === "far" && farFee > 0) {
       cost += farFee;
       parts.push(`${lang === 'hy' ? 'Հեռավոր գոտի' : 'Дальняя зона'}: +${farFee} AMD`);
     }
-
     if (heavyThreshold > 0 && heavyFee > 0 && totalKg >= heavyThreshold) {
       cost += heavyFee;
-      parts.push(`${lang === 'hy' ? 'Ծանր բեռ' : 'Объём/вес'} (≥${heavyThreshold} ${lang === 'hy' ? 'կգ' : 'кг'}): +${heavyFee} AMD`);
+      parts.push(`${lang === 'hy' ? 'Ծանր բեռ' : 'Вес'} (≥${heavyThreshold}): +${heavyFee} AMD`);
     }
 
     if (freeFrom > 0 && goodsTotal >= freeFrom) {
       return {
-        cost: 0,
-        isFree: true,
-        needForFree: 0,
-        breakdown: `🎁 ${lang === 'hy' ? 'Անվճար առաքում (պատվերը' : 'Бесплатная доставка (заказ от'} ${freeFrom} AMD)`
+        cost: 0, isFree: true, needForFree: 0,
+        breakdown: `🎁 ${lang === 'hy' ? 'Անվճար առաքում' : 'Бесплатная доставка'} (${freeFrom}+ AMD)`
       };
     }
 
     return {
-      cost,
-      isFree: cost === 0,
+      cost, isFree: cost === 0,
       needForFree: freeFrom > 0 ? Math.max(0, freeFrom - goodsTotal) : 0,
       breakdown: parts.join(" • ")
     };
@@ -906,46 +906,29 @@
     document.getElementById("payHintBox").style.display = isCard ? "block" : "none";
   }
 
-  function updateCartModalTotals() {
-    const { items, total: goodsTotal, totalKg } = getCartDetails();
-    const deliveryType = document.getElementById("deliveryType").value;
-    const addrInput = document.getElementById("custAddress");
-    const zoneSelect = document.getElementById("deliveryZone");
-    const delRow = document.getElementById("sumDelRow");
-    const breakdownBox = document.getElementById("delCalcBreakdown");
-    const freeHint = document.getElementById("freeDelHint");
-
-    const isDel = deliveryType === "Доставка";
-    addrInput.style.display = isDel ? "block" : "none";
-    zoneSelect.style.display = isDel ? "block" : "none";
-    delRow.style.display = isDel ? "flex" : "none";
-
-    const calc = getDeliveryCalc(goodsTotal, totalKg);
-    const grandTotal = goodsTotal + calc.cost;
-
-    document.getElementById("sumGoodsVal").textContent = `${goodsTotal} AMD`;
-    document.getElementById("sumWeightVal").textContent = `${totalKg} ${lang === 'hy' ? 'կգ' : 'кг'}`;
-    document.getElementById("sumDelVal").textContent = calc.isFree ? I18N[lang].freeDel : `${calc.cost} AMD`;
-    document.getElementById("sumTotalVal").textContent = `${grandTotal} AMD`;
-
-    if (isDel && goodsTotal > 0 && calc.breakdown) {
-      breakdownBox.style.display = "block";
-      breakdownBox.textContent = calc.breakdown;
-    } else {
-      breakdownBox.style.display = "none";
+  function buildMessengerUrl(channel, text) {
+    const encoded = encodeURIComponent(text);
+    if (channel === "viber") {
+      const vbNum = (settings.viber || "").replace(/[^0-9+]/g, "");
+      return vbNum ? `viber://chat?number=${encodeURIComponent(vbNum)}` : `viber://forward?text=${encoded}`;
     }
-
-    if (isDel && calc.needForFree > 0) {
-      freeHint.style.display = "block";
-      freeHint.textContent = `🎁 ${I18N[lang].freeDelNeed} ${calc.needForFree} AMD`;
-    } else {
-      freeHint.style.display = "none";
+    if (channel === "whatsapp") {
+      const waNum = (settings.whatsapp || "").replace(/[^0-9]/g, "");
+      return waNum ? `https://wa.me/${waNum}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
     }
-
-    updateMessengerLinks(items, goodsTotal, totalKg, calc.cost, grandTotal);
+    const tgUser = (settings.telegram || "").replace("@", "").trim();
+    return tgUser ? `https://t.me/${tgUser}?text=${encoded}` : `https://t.me/share/url?url=&text=${encoded}`;
   }
 
-  function updateMessengerLinks(items, goodsTotal, totalKg, delCost, grandTotal) {
+  function syncMessengerButtons(textOverride) {
+    const text = textOverride || lastOrderMsgText;
+    if (!text) return;
+    document.getElementById("tgLink").href = buildMessengerUrl("telegram", text);
+    document.getElementById("viberLink").href = buildMessengerUrl("viber", text);
+    document.getElementById("waLink").href = buildMessengerUrl("whatsapp", text);
+  }
+
+  function buildOrderText(items, goodsTotal, totalKg, delCost, grandTotal) {
     const name = document.getElementById("custName").value.trim();
     const phone = document.getElementById("custPhone").value.trim();
     const delivery = document.getElementById("deliveryType").value;
@@ -960,30 +943,49 @@
       `──────────`,
       `Товары: ${goodsTotal} AMD (вес: ${totalKg} кг)`
     ];
-
     if (delivery === "Доставка") {
       lines.push(`Доставка (${zoneText}): ${delCost === 0 ? "Бесплатно" : delCost + " AMD"}`);
       if (address) lines.push(`Адрес: ${address}`);
     } else {
       lines.push(`Способ: Самовывоз`);
     }
-
-    lines.push(`Итого: ${grandTotal} AMD`);
-    lines.push(`Оплата: ${payment}`);
+    lines.push(`Итого: ${grandTotal} AMD`, `Оплата: ${payment}`);
     if (payment === "Перевод" && settings.paymentInfo) lines.push(`Реквизиты: ${settings.paymentInfo}`);
     if (name) lines.push(`Имя: ${name}`);
     if (phone) lines.push(`Тел: ${phone}`);
     if (comment) lines.push(`Коммент: ${comment}`);
+    return lines.join("\n");
+  }
 
-    const msgText = encodeURIComponent(lines.join("\n"));
-    const tgUser = (settings.telegram || "").replace("@", "").trim();
-    document.getElementById("tgLink").href = tgUser ? `https://t.me/${tgUser}?text=${msgText}` : `https://t.me/share/url?url=&text=${msgText}`;
+  function updateCartModalTotals() {
+    const { items, total: goodsTotal, totalKg } = getCartDetails();
+    const deliveryType = document.getElementById("deliveryType").value;
+    const isDel = deliveryType === "Доставка";
 
-    const vbNum = (settings.viber || "").replace(/[^0-9+]/g, "");
-    document.getElementById("viberLink").href = vbNum ? `viber://chat?number=${encodeURIComponent(vbNum)}` : `viber://forward?text=${msgText}`;
+    document.getElementById("custAddress").style.display = isDel ? "block" : "none";
+    document.getElementById("deliveryZone").style.display = isDel ? "block" : "none";
+    document.getElementById("sumDelRow").style.display = isDel ? "flex" : "none";
 
-    const waNum = (settings.whatsapp || "").replace(/[^0-9]/g, "");
-    document.getElementById("waLink").href = waNum ? `https://wa.me/${waNum}?text=${msgText}` : `https://wa.me/?text=${msgText}`;
+    const calc = getDeliveryCalc(goodsTotal, totalKg);
+    const grandTotal = goodsTotal + calc.cost;
+
+    document.getElementById("sumGoodsVal").textContent = `${goodsTotal} AMD`;
+    document.getElementById("sumWeightVal").textContent = `${totalKg} ${lang === 'hy' ? 'կգ' : 'кг'}`;
+    document.getElementById("sumDelVal").textContent = calc.isFree ? I18N[lang].freeDel : `${calc.cost} AMD`;
+    document.getElementById("sumTotalVal").textContent = `${grandTotal} AMD`;
+
+    const breakdownBox = document.getElementById("delCalcBreakdown");
+    const freeHint = document.getElementById("freeDelHint");
+    breakdownBox.style.display = isDel && goodsTotal > 0 && calc.breakdown ? "block" : "none";
+    if (calc.breakdown) breakdownBox.textContent = calc.breakdown;
+
+    freeHint.style.display = isDel && calc.needForFree > 0 ? "block" : "none";
+    if (calc.needForFree > 0) freeHint.textContent = `🎁 ${I18N[lang].freeDelNeed} ${calc.needForFree} AMD`;
+
+    if (items.length > 0) {
+      lastOrderMsgText = buildOrderText(items, goodsTotal, totalKg, calc.cost, grandTotal);
+      syncMessengerButtons(lastOrderMsgText);
+    }
   }
 
   ["custName", "custPhone", "custAddress", "custComment", "paymentType"].forEach(id => {
@@ -994,6 +996,7 @@
   });
 
   function openCart() {
+    document.getElementById("orderSavedBanner").style.display = "none";
     const { items } = getCartDetails();
     const list = document.getElementById("cartItemsList");
     if (items.length === 0) {
@@ -1004,7 +1007,7 @@
           <span>${lang === 'hy' ? (i.name_hy || i.name_ru) : (i.name_ru || i.name_hy)} (${i.qty} ${i.unit})</span>
           <div style="display:flex; align-items:center; gap:6px;">
             <strong>${i.sum} AMD</strong>
-            <button class="cart-item-del" onclick="removeFromCart('${i.id}')" title="Удалить">×</button>
+            <button class="cart-item-del" onclick="removeFromCart('${i.id}')">×</button>
           </div>
         </div>
       `).join("");
@@ -1016,7 +1019,7 @@
 
   function closeCart() { document.getElementById("cartModal").classList.remove("open"); }
 
-  async function submitCustomerOrder() {
+  async function submitAndOpenMessenger() {
     if (isSubmitting) return;
     const { items, total: goodsTotal, totalKg } = getCartDetails();
     if (items.length === 0) return;
@@ -1026,20 +1029,16 @@
     const address = document.getElementById("custAddress").value.trim();
     const comment = document.getElementById("custComment").value.trim();
     const zoneLabel = document.getElementById("deliveryZone").value === "far" ? "Дальняя зона" : "Город / Иджеван";
+    const channel = document.getElementById("messengerChannel").value;
 
-    if (!phone) {
-      alert(I18N[lang].needPhone);
-      document.getElementById("custPhone").focus();
-      return;
-    }
-    if (delivery === "Доставка" && !address) {
-      alert(I18N[lang].needAddr);
-      document.getElementById("custAddress").focus();
-      return;
-    }
+    if (!phone) return alert(I18N[lang].needPhone), document.getElementById("custPhone").focus();
+    if (delivery === "Доставка" && !address) return alert(I18N[lang].needAddr), document.getElementById("custAddress").focus();
 
     const delCalc = getDeliveryCalc(goodsTotal, totalKg);
     const grandTotal = goodsTotal + delCalc.cost;
+    const msgText = buildOrderText(items, goodsTotal, totalKg, delCalc.cost, grandTotal);
+    lastOrderMsgText = msgText;
+    syncMessengerButtons(msgText);
 
     const ok = await sendTransaction({
       action: "order",
@@ -1053,8 +1052,19 @@
       deliveryCost: delCalc.cost,
       items,
       total: grandTotal
-    });
-    if (ok) closeCart();
+    }, false);
+
+    if (!ok) return;
+
+    const banner = document.getElementById("orderSavedBanner");
+    banner.textContent = I18N[lang].orderSaved;
+    banner.style.display = "block";
+
+    const targetUrl = buildMessengerUrl(channel, msgText);
+    const win = window.open(targetUrl, "_blank", "noopener,noreferrer");
+    if (win) {
+      closeCart();
+    }
   }
 
   async function submitPos(actionType) {
@@ -1063,18 +1073,12 @@
     if (items.length === 0) return;
 
     const method = document.getElementById("posPayMethod").value;
-    if (actionType === "writeoff" && method === "Перевод") {
-      const confirmed = document.getElementById("posTransferConfirmed").checked;
-      if (!confirmed) {
-        alert(I18N[lang].needTransferConfirm);
-        return;
-      }
+    if (actionType === "writeoff" && method === "Перевод" && !document.getElementById("posTransferConfirmed").checked) {
+      return alert(I18N[lang].needTransferConfirm);
     }
 
     const given = Number(document.getElementById("posCashGiven").value) || 0;
-    const change = (actionType === "writeoff" && method === "Наличные" && given > total)
-      ? roundTo10(given - total)
-      : 0;
+    const change = (actionType === "writeoff" && method === "Наличные" && given > total) ? roundTo10(given - total) : 0;
 
     const ok = await sendTransaction({
       action: actionType,
@@ -1087,7 +1091,7 @@
       deliveryCost: 0,
       items,
       total
-    });
+    }, true);
 
     if (ok) {
       document.getElementById("posCashGiven").value = "";
@@ -1096,7 +1100,7 @@
     }
   }
 
-  async function sendTransaction(payload) {
+  async function sendTransaction(payload, deductStockLocally) {
     isSubmitting = true;
     const btns = ["confirmOrderBtn", "writeoffBtn", "spoilageBtn"].map(id => document.getElementById(id));
     btns.forEach(b => { if (b) b.disabled = true; });
@@ -1114,13 +1118,15 @@
         return false;
       }
 
-      payload.items.forEach(ci => {
-        const prod = products.find(p => String(p.id) === String(ci.id));
-        if (prod) prod.stock = Math.max(0, +(Number(prod.stock) - Number(ci.qty)).toFixed(3));
-      });
+      if (deductStockLocally) {
+        payload.items.forEach(ci => {
+          const prod = products.find(p => String(p.id) === String(ci.id));
+          if (prod) prod.stock = Math.max(0, +(Number(prod.stock) - Number(ci.qty)).toFixed(3));
+        });
+      }
 
       const typeLabelMap = {
-        order: "Заказ (сайт)",
+        order: "Новый (ожидает оплаты)",
         writeoff: "Продажа (касса)",
         spoilage: "Брак / Списание"
       };
@@ -1143,7 +1149,6 @@
       renderProducts();
       renderStockTable();
       renderMonthOrders();
-      alert("✅ OK!");
       return true;
     } catch (err) {
       alert("Ошибка отправки: " + err.message);
@@ -1182,17 +1187,16 @@
 
     const filtered = monthOrders.filter(o => {
       if (logFilter === "ALL") return true;
-      if (logFilter === "order") return o.type.includes("Заказ");
+      if (logFilter === "order") return o.type.includes("Новый") || o.type.includes("Заказ");
       if (logFilter === "writeoff") return o.type.includes("Продажа");
       if (logFilter === "spoilage") return o.type.includes("Брак");
       return true;
     });
 
-    let salesSum = 0;
-    let spoilageSum = 0;
+    let salesSum = 0, spoilageSum = 0;
     filtered.forEach(o => {
       if (o.type.includes("Брак")) spoilageSum += Number(o.total) || 0;
-      else salesSum += Number(o.total) || 0;
+      else if (o.type.includes("Продажа")) salesSum += Number(o.total) || 0;
     });
 
     statsBox.innerHTML = `
@@ -1202,7 +1206,7 @@
     `;
 
     if (filtered.length === 0) {
-      container.innerHTML = `<p style="color:var(--muted); font-size:13px;">${lang === 'hy' ? 'Գրառումներ չկան' : 'Записей за месяц пока нет'}</p>`;
+      container.innerHTML = `<p style="color:var(--muted); font-size:13px;">${lang === 'hy' ? 'Գրառումներ չկան' : 'Записей пока нет'}</p>`;
       return;
     }
 
@@ -1227,7 +1231,10 @@
         <td>${lang === 'hy' ? (p.name_hy || p.name_ru) : (p.name_ru || p.name_hy)}</td>
         <td>${p.price} AMD</td>
         <td><input type="number" step="0.1" class="stock-input" id="stk-${p.id}" value="${p.stock}"> ${p.unit}</td>
-        <td><button class="btn-sm" onclick="saveStock('${p.id}')">OK</button></td>
+        <td style="white-space:nowrap;">
+          <button class="btn-sm" onclick="saveStock('${p.id}')">OK</button>
+          <button class="btn-sm btn-del" onclick="deleteProduct('${p.id}')" title="Удалить">🗑</button>
+        </td>
       </tr>
     `).join("");
   }
@@ -1242,13 +1249,26 @@
       body: JSON.stringify({ action: "update_stock", id, stock: val, pin: adminPin })
     });
     const data = await res.json();
-    if (!data || data.status !== "ok") {
-      alert("Ошибка сервера: " + (data?.message || "попробуйте снова"));
-      return;
-    }
+    if (!data || data.status !== "ok") return alert("Ошибка: " + (data?.message || ""));
     prod.stock = val;
     renderProducts();
     alert("✅ OK!");
+  }
+
+  async function deleteProduct(id) {
+    if (!confirm(lang === "hy" ? "Հեռացնել ապրանքը՞" : "Удалить товар из каталога?")) return;
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "delete_product", id, pin: adminPin })
+    });
+    const data = await res.json();
+    if (!data || data.status !== "ok") return alert("Ошибка: " + (data?.message || ""));
+    products = products.filter(p => String(p.id) !== String(id));
+    renderCategories();
+    populatePresetCategories();
+    renderProducts();
+    renderStockTable();
   }
 
   function previewImageUrl() {
@@ -1279,8 +1299,6 @@
 
   async function addNewProduct() {
     const imgInputVal = document.getElementById("newImage").value.trim();
-    const finalImg = localPhotoDataUrl || imgInputVal;
-
     const product = {
       id: "item-" + Date.now(),
       category_hy: document.getElementById("newCatHy").value.trim() || "Այլ",
@@ -1291,7 +1309,7 @@
       unit: document.getElementById("newUnit").value,
       step: document.getElementById("newUnit").value === "кг" ? 0.1 : 1,
       stock: Number(document.getElementById("newStock").value) || 0,
-      image: finalImg
+      image: localPhotoDataUrl || imgInputVal
     };
     if (!product.name_ru && !product.name_hy) return;
 
@@ -1301,10 +1319,7 @@
       body: JSON.stringify({ action: "add_product", product, pin: adminPin })
     });
     const data = await res.json();
-    if (!data || data.status !== "ok") {
-      alert("Ошибка сервера: " + (data?.message || "попробуйте снова"));
-      return;
-    }
+    if (!data || data.status !== "ok") return alert("Ошибка: " + (data?.message || ""));
     products.push(product);
     renderCategories();
     populatePresetCategories();
@@ -1340,10 +1355,7 @@
       body: JSON.stringify({ action: "save_settings", settings: settingsToSend, pin: adminPin })
     });
     const data = await res.json();
-    if (!data || data.status !== "ok") {
-      alert("Ошибка сервера: " + (data?.message || "попробуйте снова"));
-      return;
-    }
+    if (!data || data.status !== "ok") return alert("Ошибка: " + (data?.message || ""));
 
     settings = updated;
     if (newPin) {
@@ -1352,7 +1364,7 @@
     }
     localStorage.setItem("lavka_settings", JSON.stringify(settings));
     applySettingsToInputs();
-    alert("✅ Настройки сохранены / Կարգավորումները պահպանված են!");
+    alert("✅ OK!");
   }
 
   init();
