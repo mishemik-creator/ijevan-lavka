@@ -190,12 +190,12 @@
         <input id="newCatRu" placeholder="Категория" />
         <input id="newNameHy" placeholder="Անվանում" />
         <input id="newNameRu" placeholder="Название" />
-        <input id="newPrice" type="number" placeholder="AMD" />
+        <input id="newPrice" type="number" min="0" placeholder="AMD" />
         <select id="newUnit">
           <option value="кг">կգ / кг</option>
           <option value="шт">հատ / шт</option>
         </select>
-        <input id="newStock" type="number" step="0.1" value="10" />
+        <input id="newStock" type="number" step="0.1" min="0" value="10" />
         <input id="newImage" placeholder="URL" oninput="previewImageUrl()" />
         <div style="grid-column: span 2; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
           <label id="lbl-local-photo" style="font-size:12px; color:var(--muted);">
@@ -253,7 +253,7 @@
   <span id="cartTotalLabel" style="font-weight:700;">0 AMD →</span>
 </div>
 
-<div id="pinModal" class="modal">
+<div id="pinModal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
   <div class="modal-box" style="max-width:320px; text-align:center;">
     <div class="modal-head">
       <h3 id="pinModalTitle"></h3>
@@ -264,7 +264,7 @@
   </div>
 </div>
 
-<div id="cartModal" class="modal">
+<div id="cartModal" class="modal" onclick="if(event.target===this)closeCart()">
   <div class="modal-box">
     <div class="modal-head">
       <h3 id="modalTitle"></h3>
@@ -319,7 +319,8 @@
   const API_URL = "https://script.google.com/macros/s/AKfycbzJawE00d-Q-CzbGWJFjaq19ERmZPOWMRgEFrjCDGdpKVjcRXTyCPrkXOp7Y2IuqFHzJQ/exec";
   const NO_IMG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='200'><rect width='100%' height='100%' fill='%23e5e7eb'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%236b7280' font-family='sans-serif' font-size='16'>Фото</text></svg>";
 
-  let lang = "hy", products = [], monthOrders = [], activeCategory = "ALL", logFilter = "ALL", cart = {};
+  let lang = "hy", products = [], monthOrders = [], activeCategory = "ALL", logFilter = "ALL";
+  let cart = JSON.parse(localStorage.getItem("lavka_cart") || "{}");
   let adminPin = sessionStorage.getItem("lavka_pin") || "";
   let isAdminUnlocked = sessionStorage.getItem("lavka_admin") === "1" && !!adminPin;
   let isSubmitting = false, localPhotoDataUrl = "", lastOrderMsgText = "";
@@ -329,6 +330,10 @@
     heavyKgFee: "300", farZoneFee: "500", telegram: "", viber: "", whatsapp: "",
     paymentInfo: "Idram / Telcell / Card: +374 XX XXXXXX"
   };
+
+  function saveCart_() {
+    localStorage.setItem("lavka_cart", JSON.stringify(cart));
+  }
 
   const I18N = {
     hy: {
@@ -341,7 +346,7 @@
       posChange: "Մանր (մինչև 10 դրամ)՝", posTransferCheck: "Փոխանցումը հաստատված է",
       writeoff: "🧾 Փակել չեկը", spoilage: "📉 Խոտան",
       thProd: "Ապրանք", thPrice: "Գին", thRem: "Մնացորդ", thAct: "Գործողություն",
-      localPhoto: "📷 Նախադիտել ֆայլը՝", addBtn: "➕ Ավելացնել ապրանք", saveSet: "💾 Պահպանել",
+      localPhoto: "📷 Ֆոտո (ավտո-սեղմում)՝", addBtn: "➕ Ավելացնել ապրանք", saveSet: "💾 Պահպանել",
       search: "🔍 Որոնել...", cart: "Զամբյուղ", emptyCart: "Զամբյուղը դատարկ է", modalTitle: "Ձեր պատվերը",
       sumGoods: "Ապրանքներ՝", sumWeight: "Քաշը՝", sumDel: "Առաքում՝", total: "Ընդամենը՝",
       custName: "Ձեր անունը", custPhone: "Հեռախոս (+374...)", custAddress: "Առաքման հասցե", custComment: "Մեկնաբանություն",
@@ -374,7 +379,7 @@
       posChange: "Сдача (до 10 драм):", posTransferCheck: "Перевод подтверждён",
       writeoff: "🧾 Пробить чек", spoilage: "📉 Брак",
       thProd: "Товар", thPrice: "Цена", thRem: "Остаток", thAct: "Действие",
-      localPhoto: "📷 Предпросмотр файла:", addBtn: "➕ Добавить товар", saveSet: "💾 Сохранить",
+      localPhoto: "📷 Фото (авто-сжатие):", addBtn: "➕ Добавить товар", saveSet: "💾 Сохранить",
       search: "🔍 Поиск...", cart: "Корзина", emptyCart: "Корзина пуста", modalTitle: "Ваш заказ",
       sumGoods: "Товары:", sumWeight: "Вес:", sumDel: "Доставка:", total: "Итого:",
       custName: "Ваше имя", custPhone: "Телефон (+374...)", custAddress: "Адрес доставки", custComment: "Комментарий",
@@ -413,7 +418,10 @@
     const statusBar = document.getElementById("statusBar");
     if (showLoader) statusBar.style.display = "block";
     try {
-      const res = await fetch(`${API_URL}?orders=1&t=${Date.now()}`);
+      const qs = isAdminUnlocked && adminPin
+        ? `?orders=1&pin=${encodeURIComponent(adminPin)}&t=${Date.now()}`
+        : `?t=${Date.now()}`;
+      const res = await fetch(`${API_URL}${qs}`);
       const data = await res.json();
       if (data.status === "ok" && Array.isArray(data.products)) {
         products = data.products;
@@ -487,9 +495,7 @@
     });
     const photoLbl = document.getElementById("lbl-local-photo");
     const fileInp = document.getElementById("localPhotoFile");
-    if (photoLbl && fileInp) {
-      photoLbl.firstChild.nodeValue = t.localPhoto + " ";
-    }
+    if (photoLbl && fileInp) photoLbl.firstChild.nodeValue = t.localPhoto + " ";
     document.getElementById("setPin").placeholder = t.pinPh;
     document.getElementById("searchInput").placeholder = t.search;
     document.getElementById("custName").placeholder = t.custName;
@@ -499,8 +505,11 @@
   }
 
   function openPinOrAdmin() {
-    if (isAdminUnlocked && adminPin) document.getElementById("adminPanel").classList.toggle("open");
-    else {
+    if (isAdminUnlocked && adminPin) {
+      const panel = document.getElementById("adminPanel");
+      panel.classList.toggle("open");
+      if (panel.classList.contains("open")) loadMonthOrders(false);
+    } else {
       document.getElementById("pinInput").value = "";
       document.getElementById("pinModal").classList.add("open");
       setTimeout(() => document.getElementById("pinInput").focus(), 100);
@@ -521,6 +530,7 @@
         sessionStorage.setItem("lavka_admin", "1"); sessionStorage.setItem("lavka_pin", val);
         document.getElementById("pinModal").classList.remove("open");
         document.getElementById("adminPanel").classList.add("open");
+        loadMonthOrders(false);
       } else alert(I18N[lang].wrongPin);
     } catch (err) { alert("Ошибка: " + err.message); }
   }
@@ -611,12 +621,13 @@
     let val = Math.max(0, +(parseFloat(rawVal) || 0).toFixed(3));
     if (val > maxStock) val = maxStock;
     if (val === 0) delete cart[id]; else cart[id] = val;
+    saveCart_();
     const inp = document.getElementById("qty-inp-" + id);
     if (inp) inp.value = val;
     updateCartUI();
   }
 
-  function removeFromCart(id) { delete cart[id]; updateCartUI(); openCart(); }
+  function removeFromCart(id) { delete cart[id]; saveCart_(); updateCartUI(); openCart(); }
 
   function getCartDetails() {
     let goodsTotal = 0, count = 0, totalKg = 0;
@@ -846,7 +857,7 @@
         summary: payload.items.map(i => `${i.name_ru || i.name_hy} (${i.qty} ${i.unit})`).join(", "),
         deliveryCost: payload.deliveryCost || 0, total: payload.total || 0
       });
-      cart = {}; updateCartUI(); renderProducts(); renderStockTable(); renderMonthOrders();
+      cart = {}; saveCart_(); updateCartUI(); renderProducts(); renderStockTable(); renderMonthOrders();
       return true;
     } catch (err) { alert("Ошибка отправки: " + err.message); return false; }
     finally {
@@ -863,9 +874,18 @@
   }
 
   async function loadMonthOrders(showAlert = false) {
-    const res = await fetch(`${API_URL}?orders=1&t=${Date.now()}`);
-    const data = await res.json();
-    if (data.status === "ok" && Array.isArray(data.orders)) { monthOrders = data.orders; renderMonthOrders(); if (showAlert) alert("✅ OK!"); }
+    if (!isAdminUnlocked || !adminPin) return;
+    try {
+      const res = await fetch(`${API_URL}?orders=1&pin=${encodeURIComponent(adminPin)}&t=${Date.now()}`);
+      const data = await res.json();
+      if (data.status === "ok" && Array.isArray(data.orders)) {
+        monthOrders = data.orders;
+        renderMonthOrders();
+        if (showAlert) alert("✅ OK!");
+      }
+    } catch (err) {
+      if (showAlert) alert("Ошибка: " + err.message);
+    }
   }
 
   function renderMonthOrders() {
@@ -924,7 +944,26 @@
     const file = input.files && input.files[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = e => { localPhotoDataUrl = e.target.result; document.getElementById("newImage").value = file.name; const prev = document.getElementById("newPhotoPreview"); prev.src = localPhotoDataUrl; prev.style.display = "block"; };
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 300;
+        let w = img.width, h = img.height;
+        if (w > maxSide || h > maxSide) {
+          if (w > h) { h = Math.round(h * maxSide / w); w = maxSide; }
+          else { w = Math.round(w * maxSide / h); h = maxSide; }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        localPhotoDataUrl = canvas.toDataURL("image/jpeg", 0.65);
+        document.getElementById("newImage").value = file.name;
+        const prev = document.getElementById("newPhotoPreview");
+        prev.src = localPhotoDataUrl;
+        prev.style.display = "block";
+      };
+      img.src = e.target.result;
+    };
     reader.readAsDataURL(file);
   }
 
@@ -935,16 +974,16 @@
       category_ru: document.getElementById("newCatRu").value.trim() || "Другое",
       name_hy: document.getElementById("newNameHy").value.trim(),
       name_ru: document.getElementById("newNameRu").value.trim(),
-      price: Number(document.getElementById("newPrice").value) || 0,
+      price: Math.max(0, Number(document.getElementById("newPrice").value) || 0),
       unit: document.getElementById("newUnit").value,
       step: document.getElementById("newUnit").value === "кг" ? 0.1 : 1,
-      stock: Number(document.getElementById("newStock").value) || 0,
+      stock: Math.max(0, Number(document.getElementById("newStock").value) || 0),
       image: localPhotoDataUrl || document.getElementById("newImage").value.trim()
     };
-    if (!product.name_ru && !product.name_hy) return;
+    if (!product.name_ru && !product.name_hy) return alert(lang === "hy" ? "Մուտքագրեք անվանումը" : "Введите название");
     const res = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "add_product", product, pin: adminPin }) });
     const data = await res.json();
-    if (!data || data.status !== "ok") return alert("Ошибка");
+    if (!data || data.status !== "ok") return alert("Ошибка: " + (data?.message || ""));
     products.push(product);
     renderCategories(); populatePresetCategories(); renderProducts(); renderStockTable();
     ["newCatHy", "newCatRu", "newNameHy", "newNameRu", "newPrice", "newImage", "localPhotoFile"].forEach(id => { document.getElementById(id).value = ""; });
