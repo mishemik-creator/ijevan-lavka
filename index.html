@@ -189,7 +189,6 @@
 <div class="container">
   <div id="statusBar" class="status-bar">Բեռնում... / Загрузка...</div>
 
-  <!-- Панель продавца / владельца -->
   <div id="adminPanel" class="admin-panel">
     <div class="admin-header">
       <div class="admin-tabs">
@@ -202,7 +201,6 @@
       <button class="btn-back-shop" id="backToShopBtn" onclick="backToShop()">🏪 Վերադառնալ խանութ</button>
     </div>
 
-    <!-- Вкладка Касса -->
     <div id="tab-pos">
       <p id="posHint" style="font-size:13px; color:#4b5563; margin-bottom:8px;">
         Ընտրեք ապրանքները կամ մուտքագրեք կշեռքի ցուցմունքը (կամ գրեք սկիզբը որոնման մեջ)՝
@@ -251,7 +249,6 @@
       </div>
     </div>
 
-    <!-- Вкладка Склад -->
     <div id="tab-stock" style="display:none;" class="table-wrap">
       <table>
         <thead>
@@ -261,7 +258,6 @@
       </table>
     </div>
 
-    <!-- Вкладка Добавить товар -->
     <div id="tab-add" style="display:none;">
       <div class="form-grid">
         <select id="presetCatSelect" onchange="applyPresetCat()" style="grid-column: span 2;">
@@ -289,7 +285,6 @@
       <button class="btn-submit" id="addProdBtn" onclick="addNewProduct()">➕ Ավելացնել ապրանք</button>
     </div>
 
-    <!-- Вкладка Журнал за месяц -->
     <div id="tab-log" style="display:none;">
       <div class="log-filter-bar">
         <button class="cat-btn active" id="flt-all" onclick="setLogFilter('ALL', this)">Բոլորը (30 օր)</button>
@@ -302,10 +297,9 @@
       <div id="monthOrdersList"></div>
     </div>
 
-    <!-- Вкладка Настройки -->
     <div id="tab-set" style="display:none;" class="settings-box">
       <label id="lbl-pin">🔐 PIN-կոդ դրամարկղի համար / ПИН-код кассы</label>
-      <input id="setPin" type="text" placeholder="1234" />
+      <input id="setPin" type="text" placeholder="Оставьте пустым, чтобы не менять" />
 
       <label id="lbl-pay">💳 Հեռախոս / Idram / Քարտ փոխանցման համար / Реквизиты для перевода</label>
       <input id="setPay" type="text" placeholder="+374 XX XXXXXX / Idram / Card" />
@@ -317,7 +311,7 @@
         </div>
         <div>
           <label id="lbl-del-free">🎁 Անվճար առաքում սկսած (AMD)</label>
-          <input id="setDelFree" type="number" placeholder="5000" />
+          <input id="setDelFree" type="number" placeholder="20000" />
         </div>
       </div>
 
@@ -348,7 +342,6 @@
     </div>
   </div>
 
-  <!-- Поиск, обновление и витрина -->
   <div class="toolbar-row">
     <input type="text" id="searchInput" class="search-box" placeholder="🔍 Որոնել (հայերեն կամ ռուսերեն)..." oninput="renderProducts()" />
     <button class="btn-refresh" id="refreshCatalogBtn" onclick="init(true)">🔄</button>
@@ -357,13 +350,11 @@
   <div id="productGrid" class="grid"></div>
 </div>
 
-<!-- Плавающая панель корзины -->
 <div class="cart-bar" onclick="openCart()">
   <span id="cartCountLabel" style="font-weight:700;">Զամբյուղ (0)</span>
   <span id="cartTotalLabel" style="font-weight:700;">0 AMD →</span>
 </div>
 
-<!-- Модальное окно ПИН-кода -->
 <div id="pinModal" class="modal">
   <div class="modal-box" style="max-width:320px; text-align:center;">
     <div class="modal-head">
@@ -375,7 +366,6 @@
   </div>
 </div>
 
-<!-- Модальное окно Корзины и Заказа -->
 <div id="cartModal" class="modal">
   <div class="modal-box">
     <div class="modal-head">
@@ -449,14 +439,14 @@
   let activeCategory = "ALL";
   let logFilter = "ALL";
   let cart = {};
-  let isAdminUnlocked = sessionStorage.getItem("lavka_admin") === "1";
+  let adminPin = sessionStorage.getItem("lavka_pin") || "";
+  let isAdminUnlocked = sessionStorage.getItem("lavka_admin") === "1" && !!adminPin;
   let isSubmitting = false;
   let localPhotoDataUrl = "";
 
   let settings = JSON.parse(localStorage.getItem("lavka_settings") || "null") || {
-    pin: "1234",
     deliveryPrice: "500",
-    freeDeliveryFrom: "5000",
+    freeDeliveryFrom: "20000",
     heavyKgThreshold: "5",
     heavyKgFee: "300",
     farZoneFee: "500",
@@ -533,7 +523,9 @@
       if (data.status === "ok" && Array.isArray(data.products)) {
         products = data.products;
         if (data.settings) {
-          settings = { ...settings, ...data.settings };
+          const safeSettings = { ...data.settings };
+          delete safeSettings.pin;
+          settings = { ...settings, ...safeSettings };
           localStorage.setItem("lavka_settings", JSON.stringify(settings));
           applySettingsToInputs();
         }
@@ -557,9 +549,10 @@
   }
 
   function applySettingsToInputs() {
-    document.getElementById("setPin").value = settings.pin || "1234";
+    document.getElementById("setPin").value = "";
+    document.getElementById("setPin").placeholder = "Оставьте пустым, чтобы не менять";
     document.getElementById("setDelPrice").value = settings.deliveryPrice ?? "500";
-    document.getElementById("setDelFree").value = settings.freeDeliveryFrom ?? "5000";
+    document.getElementById("setDelFree").value = settings.freeDeliveryFrom ?? "20000";
     document.getElementById("setHeavyKg").value = settings.heavyKgThreshold ?? "5";
     document.getElementById("setHeavyFee").value = settings.heavyKgFee ?? "300";
     document.getElementById("setFarFee").value = settings.farZoneFee ?? "500";
@@ -636,7 +629,7 @@
   }
 
   function openPinOrAdmin() {
-    if (isAdminUnlocked) {
+    if (isAdminUnlocked && adminPin) {
       document.getElementById("adminPanel").classList.toggle("open");
     } else {
       document.getElementById("pinInput").value = "";
@@ -647,32 +640,26 @@
 
   async function checkPin() {
     const val = document.getElementById("pinInput").value.trim();
-    const localMatch = val === String(settings.pin || "1234");
-    let serverMatch = localMatch;
-
+    if (!val) return;
     try {
       const resp = await fetch(API_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({ action: "verify_pin", pin: val })
       });
-      if (resp && resp.ok) {
-        const json = await resp.json();
-        if (json && json.status === "ok" && typeof json.valid === "boolean") {
-          serverMatch = json.valid;
-        }
+      const json = await resp.json();
+      if (json && json.status === "ok" && json.valid === true) {
+        isAdminUnlocked = true;
+        adminPin = val;
+        sessionStorage.setItem("lavka_admin", "1");
+        sessionStorage.setItem("lavka_pin", val);
+        document.getElementById("pinModal").classList.remove("open");
+        document.getElementById("adminPanel").classList.add("open");
+      } else {
+        alert(I18N[lang].wrongPin);
       }
-    } catch (_) {
-      // При offline/ограничениях используем актуальное значение из настроек
-    }
-
-    if (serverMatch) {
-      isAdminUnlocked = true;
-      sessionStorage.setItem("lavka_admin", "1");
-      document.getElementById("pinModal").classList.remove("open");
-      document.getElementById("adminPanel").classList.add("open");
-    } else {
-      alert(I18N[lang].wrongPin);
+    } catch (err) {
+      alert("Ошибка соединения с сервером: " + err.message);
     }
   }
 
@@ -1054,7 +1041,7 @@
     const delCalc = getDeliveryCalc(goodsTotal, totalKg);
     const grandTotal = goodsTotal + delCalc.cost;
 
-    await sendTransaction({
+    const ok = await sendTransaction({
       action: "order",
       customerName: document.getElementById("custName").value.trim(),
       phone,
@@ -1067,7 +1054,7 @@
       items,
       total: grandTotal
     });
-    closeCart();
+    if (ok) closeCart();
   }
 
   async function submitPos(actionType) {
@@ -1089,7 +1076,7 @@
       ? roundTo10(given - total)
       : 0;
 
-    await sendTransaction({
+    const ok = await sendTransaction({
       action: actionType,
       customerName: actionType === "writeoff" ? "Касса" : "Брак",
       phone: "-",
@@ -1102,9 +1089,11 @@
       total
     });
 
-    document.getElementById("posCashGiven").value = "";
-    document.getElementById("posTransferConfirmed").checked = false;
-    updatePosCalc();
+    if (ok) {
+      document.getElementById("posCashGiven").value = "";
+      document.getElementById("posTransferConfirmed").checked = false;
+      updatePosCalc();
+    }
   }
 
   async function sendTransaction(payload) {
@@ -1113,10 +1102,17 @@
     btns.forEach(b => { if (b) b.disabled = true; });
 
     try {
-      await fetch(API_URL, {
-        method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+      const bodyPayload = payload.action === "order" ? payload : { ...payload, pin: adminPin };
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(bodyPayload)
       });
+      const data = await res.json();
+      if (!data || data.status !== "ok") {
+        alert("Ошибка сервера: " + (data?.message || "попробуйте снова"));
+        return false;
+      }
 
       payload.items.forEach(ci => {
         const prod = products.find(p => String(p.id) === String(ci.id));
@@ -1148,8 +1144,10 @@
       renderStockTable();
       renderMonthOrders();
       alert("✅ OK!");
+      return true;
     } catch (err) {
       alert("Ошибка отправки: " + err.message);
+      return false;
     } finally {
       isSubmitting = false;
       btns.forEach(b => { if (b) b.disabled = false; });
@@ -1238,12 +1236,18 @@
     const val = Math.max(0, Number(document.getElementById("stk-" + id).value) || 0);
     const prod = products.find(p => String(p.id) === String(id));
     if (!prod) return;
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "update_stock", id, stock: val, pin: adminPin })
+    });
+    const data = await res.json();
+    if (!data || data.status !== "ok") {
+      alert("Ошибка сервера: " + (data?.message || "попробуйте снова"));
+      return;
+    }
     prod.stock = val;
     renderProducts();
-    await fetch(API_URL, {
-      method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "update_stock", id, stock: val })
-    });
     alert("✅ OK!");
   }
 
@@ -1291,10 +1295,16 @@
     };
     if (!product.name_ru && !product.name_hy) return;
 
-    await fetch(API_URL, {
-      method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "add_product", product })
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "add_product", product, pin: adminPin })
     });
+    const data = await res.json();
+    if (!data || data.status !== "ok") {
+      alert("Ошибка сервера: " + (data?.message || "попробуйте снова"));
+      return;
+    }
     products.push(product);
     renderCategories();
     populatePresetCategories();
@@ -1310,8 +1320,8 @@
   }
 
   async function saveSettings() {
-    settings = {
-      pin: document.getElementById("setPin").value.trim() || "1234",
+    const newPin = document.getElementById("setPin").value.trim();
+    const updated = {
       deliveryPrice: document.getElementById("setDelPrice").value.trim() || "0",
       freeDeliveryFrom: document.getElementById("setDelFree").value.trim() || "0",
       heavyKgThreshold: document.getElementById("setHeavyKg").value.trim() || "0",
@@ -1322,12 +1332,26 @@
       whatsapp: document.getElementById("setWa").value.trim(),
       paymentInfo: document.getElementById("setPay").value.trim()
     };
+    const settingsToSend = newPin ? { ...updated, pin: newPin } : updated;
+
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "save_settings", settings: settingsToSend, pin: adminPin })
+    });
+    const data = await res.json();
+    if (!data || data.status !== "ok") {
+      alert("Ошибка сервера: " + (data?.message || "попробуйте снова"));
+      return;
+    }
+
+    settings = updated;
+    if (newPin) {
+      adminPin = newPin;
+      sessionStorage.setItem("lavka_pin", newPin);
+    }
     localStorage.setItem("lavka_settings", JSON.stringify(settings));
     applySettingsToInputs();
-    await fetch(API_URL, {
-      method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "save_settings", settings })
-    });
     alert("✅ Настройки сохранены / Կարգավորումները պահպանված են!");
   }
 
