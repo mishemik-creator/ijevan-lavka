@@ -92,9 +92,7 @@
     .card img { width: 100%; height: 135px; object-fit: cover; background: #e5e7eb; display: block; }
     .card-body { padding: 10px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
     .card-title { font-size: 14px; font-weight: 600; line-height: 1.25; margin-bottom: 4px; }
-    .card-stock { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
     .card-price { font-size: 15px; font-weight: 700; color: var(--primary-dark); margin-bottom: 8px; }
-    .card.out-of-stock { opacity: 0.55; }
     .quick-weights { display: flex; gap: 4px; margin-bottom: 6px; }
     .q-btn {
       flex: 1;
@@ -219,8 +217,8 @@
       <div class="order-summary-row total"><span id="sumTotalLabel"></span><span id="sumTotalVal">0 AMD</span></div>
     </div>
     <div class="order-fields">
-      <input id="custName" />
-      <input id="custPhone" type="tel" />
+      <input id="custName" oninput="updateCartModalTotals()" />
+      <input id="custPhone" type="tel" oninput="updateCartModalTotals()" />
       <select id="deliveryType" onchange="updateCartModalTotals()">
         <option value="Доставка" id="opt-del"></option>
         <option value="Самовывоз" id="opt-pick"></option>
@@ -231,8 +229,8 @@
       </select>
       <div id="delCalcBreakdown" class="delivery-hint"></div>
       <div id="freeDelHint" class="delivery-hint" style="display:none;"></div>
-      <input id="custAddress" />
-      <input id="custComment" />
+      <input id="custAddress" oninput="updateCartModalTotals()" />
+      <input id="custComment" oninput="updateCartModalTotals()" />
       <select id="paymentType" onchange="togglePayHint()">
         <option value="Наличные" id="opt-cash"></option>
         <option value="Перевод" id="opt-card"></option>
@@ -294,7 +292,7 @@
       needPhone: "Մուտքագրեք հեռախոսահամարը", needAddr: "Մուտքագրեք հասցեն",
       freeDel: "Անվճար", freeDelNeed: "Անվճար առաքման համար ավելացրեք ևս",
       orderSaved: "✅ Պատվերը պահպանված է։ Սեղմեք մեսենջերի կոճակը կամ պատճենեք տեքստը։",
-      pickup: "Ինքնաբերում", payLabel: "Վճարում", inStock: "Պահեստում", outOfStock: "Ավարտվել է", maxStockHint: "Առավելագույնը"
+      pickup: "Ինքնաբերում", payLabel: "Վճարում"
     },
     ru: {
       langBtn: "🔄 ՀԱՅ", title: "Свежие Фрукты и Овощи", sub: "Доставка и самовывоз • Иджеван",
@@ -308,7 +306,7 @@
       needPhone: "Укажите телефон", needAddr: "Укажите адрес",
       freeDel: "Бесплатно", freeDelNeed: "До бесплатной доставки добавьте ещё",
       orderSaved: "✅ Заказ сохранён. Нажмите кнопку мессенджера или скопируйте текст.",
-      pickup: "Самовывоз", payLabel: "Оплата", inStock: "В наличии", outOfStock: "Закончился", maxStockHint: "Максимум"
+      pickup: "Самовывоз", payLabel: "Оплата"
     }
   };
 
@@ -444,39 +442,35 @@
     });
     document.getElementById("productGrid").innerHTML = filtered.map(p => {
       const name = escapeHtml(lang === "hy" ? (p.name_hy || p.name_ru) : (p.name_ru || p.name_hy));
-      const hasStockField = p.stock !== undefined && p.stock !== null && p.stock !== "";
-      const stockNum = hasStockField ? Number(p.stock) : Infinity;
-      const outOfStock = hasStockField && stockNum <= 0;
-      const qty = outOfStock ? 0 : (cart[p.id] || 0);
+      const explicitZero = p.stock !== undefined && p.stock !== null && String(p.stock).trim() !== "" && Number(String(p.stock).replace(",", ".")) <= 0;
+      const qty = explicitZero ? 0 : (cart[p.id] || 0);
       const isKg = p.unit === "кг";
-      const step = isKg ? 0.1 : 1;
+      const step = Number(String(p.step || (isKg ? 0.5 : 1)).replace(",", ".")) || (isKg ? 0.5 : 1);
       const unitLabel = lang === "hy" ? (isKg ? "կգ" : "հատ") : p.unit;
       const safeId = escapeHtml(p.id);
       const safeImg = escapeHtml(p.image || NO_IMG);
-      const stockText = hasStockField
-        ? (outOfStock ? I18N[lang].outOfStock : `${I18N[lang].inStock}: ${stockNum} ${unitLabel}`)
-        : "";
+      const badgeText = explicitZero ? (lang === "hy" ? "Ավարտվել է" : "Нет в наличии") : "";
       const quickHtml = isKg
         ? `<div class="quick-weights">
-             <button class="q-btn" ${outOfStock ? "disabled" : ""} onclick="setExactQty('${safeId}', 0.5)">0.5</button>
-             <button class="q-btn" ${outOfStock ? "disabled" : ""} onclick="setExactQty('${safeId}', 1)">1</button>
-             <button class="q-btn" ${outOfStock ? "disabled" : ""} onclick="setExactQty('${safeId}', 2)">2</button>
+             <button class="q-btn" ${explicitZero ? "disabled" : ""} onclick="setExactQty('${safeId}', 0.5)">0.5</button>
+             <button class="q-btn" ${explicitZero ? "disabled" : ""} onclick="setExactQty('${safeId}', 1)">1</button>
+             <button class="q-btn" ${explicitZero ? "disabled" : ""} onclick="setExactQty('${safeId}', 2)">2</button>
            </div>`
         : "";
       return `
-        <div class="card ${outOfStock ? "out-of-stock" : ""}">
+        <div class="card" style="${explicitZero ? "opacity:0.55;" : ""}">
           <img src="${safeImg}" alt="${name}" loading="lazy" onerror="this.onerror=null;this.src='${NO_IMG}';">
           <div class="card-body">
             <div>
               <div class="card-title">${name}</div>
-              ${stockText ? `<div class="card-stock">${escapeHtml(stockText)}</div>` : ""}
-              <div class="card-price">${Number(p.price) || 0} AMD / ${escapeHtml(unitLabel)}</div>
+              ${badgeText ? `<div style="font-size:11px;color:#dc2626;margin-bottom:4px;">${escapeHtml(badgeText)}</div>` : ""}
+              <div class="card-price">${Number(String(p.price || 0).replace(",", ".")) || 0} AMD / ${escapeHtml(unitLabel)}</div>
             </div>
             ${quickHtml}
             <div class="qty-controls">
-              <button class="qty-btn minus" ${outOfStock ? "disabled" : ""} onclick="changeQty('${safeId}', -${step})">−</button>
-              <input type="number" step="${step}" min="0" ${hasStockField ? `max="${stockNum}"` : ""} ${outOfStock ? "disabled" : ""} class="qty-input" id="qty-inp-${safeId}" value="${qty}" onchange="setExactQty('${safeId}', this.value)">
-              <button class="qty-btn" ${outOfStock ? "disabled" : ""} onclick="changeQty('${safeId}', ${step})">+</button>
+              <button class="qty-btn minus" ${explicitZero ? "disabled" : ""} onclick="changeQty('${safeId}', -${step})">−</button>
+              <input type="number" step="${step}" min="0" ${explicitZero ? "disabled" : ""} class="qty-input" id="qty-inp-${safeId}" value="${qty}" onchange="setExactQty('${safeId}', this.value)">
+              <button class="qty-btn" ${explicitZero ? "disabled" : ""} onclick="changeQty('${safeId}', ${step})">+</button>
             </div>
           </div>
         </div>`;
@@ -488,12 +482,8 @@
   }
 
   function setExactQty(id, rawVal) {
-    const p = products.find(item => String(item.id) === String(id));
-    const hasStock = p && p.stock !== undefined && p.stock !== null && p.stock !== "";
-    const maxStock = hasStock ? Math.max(0, Number(p.stock) || 0) : Infinity;
     let val = Math.max(0, +(parseFloat(rawVal) || 0).toFixed(3));
     if (!Number.isFinite(val)) val = 0;
-    if (hasStock && val > maxStock) val = maxStock;
     if (val === 0) delete cart[id]; else cart[id] = val;
     saveCart_();
     const inp = document.getElementById("qty-inp-" + id);
@@ -510,7 +500,7 @@
     Object.entries(cart).forEach(([id, qty]) => {
       const p = products.find(item => String(item.id) === String(id));
       if (p && qty > 0) {
-        const sum = Math.round((Number(p.price) || 0) * qty);
+        const unitPrice = Number(String(p.price || 0).replace(',', '.')) || 0; const sum = Math.round(unitPrice * qty);
         goodsTotal += sum;
         count += 1;
         if (p.unit === "кг") totalKg += Number(qty);
@@ -693,7 +683,7 @@
       cart = {};
       saveCart_();
       updateCartUI();
-      await loadCatalog(false);
+      renderProducts();
       const banner = document.getElementById("orderSavedBanner");
       banner.textContent = I18N[lang].orderSaved;
       banner.style.display = "block";
