@@ -47,14 +47,16 @@
     .categories { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 12px; }
     .cat-btn { padding: 7px 14px; border-radius: 20px; border: 1px solid var(--border); background: #fff; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
     .cat-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
     .card { background: var(--card); border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.07); display: flex; flex-direction: column; }
     .card.out-of-stock { opacity: 0.55; }
     .card img { width: 100%; height: 135px; object-fit: cover; background: #e5e7eb; display: block; }
     .card-body { padding: 10px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
     .card-title { font-size: 14px; font-weight: 600; line-height: 1.25; margin-bottom: 4px; }
     .card-stock { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
-    .card-price { font-size: 15px; font-weight: 700; color: var(--primary-dark); margin-bottom: 8px; }
+    .card-price { font-size: 15px; font-weight: 700; color: var(--primary-dark); margin-bottom: 6px; }
+    .quick-weights { display: flex; gap: 4px; margin-bottom: 6px; }
+    .q-btn { flex: 1; padding: 3px 0; font-size: 11px; font-weight: 600; border-radius: 6px; border: 1px solid var(--border); background: #f9fafb; cursor: pointer; }
     .qty-controls { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
     .qty-btn { width: 32px; height: 32px; border-radius: 8px; border: none; flex-shrink: 0; background: var(--primary); color: #fff; font-size: 18px; font-weight: 700; cursor: pointer; }
     .qty-btn.minus { background: #e5e7eb; color: var(--text); }
@@ -62,7 +64,7 @@
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { padding: 8px; border-bottom: 1px solid var(--border); text-align: left; }
-    .stock-input { width: 72px; padding: 5px; border: 1px solid var(--border); border-radius: 6px; }
+    .stock-input { width: 76px; padding: 5px; border: 1px solid var(--border); border-radius: 6px; }
     .btn-sm { padding: 5px 10px; border-radius: 6px; border: none; background: var(--primary); color: #fff; cursor: pointer; font-size: 12px; font-weight: 600; }
     .btn-del { background: var(--danger); margin-left: 4px; }
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -80,7 +82,8 @@
     .btn-spoilage { background: var(--danger); }
     .log-filter-bar { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
     .log-stats { background: #f9fafb; border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 10px; font-size: 13px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-    .log-card { border-bottom: 1px solid var(--border); padding: 8px 0; font-size: 12px; }
+    .log-card { border-bottom: 1px solid var(--border); padding: 10px 0; font-size: 12px; }
+    .log-actions { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
     .cart-bar {
       position: fixed; bottom: 12px; left: 12px; right: 12px; max-width: 1096px; margin: 0 auto;
       background: var(--primary-dark); color: #fff; padding: 14px 18px; border-radius: 14px;
@@ -103,7 +106,7 @@
     .pay-hint { background: #ecfdf5; border: 1px solid #a7f3d0; padding: 9px 10px; border-radius: 8px; font-size: 12px; color: #065f46; display: none; line-height: 1.4; }
     .order-saved-banner { display: none; background: #ecfdf5; border: 1px solid #34d399; color: #065f46; padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; margin-top: 8px; }
     .msg-links { display: flex; gap: 6px; margin-top: 8px; }
-    .msg-links a { flex: 1; text-align: center; padding: 10px 4px; border-radius: 8px; text-decoration: none; color: #fff; font-weight: 700; font-size: 12px; }
+    .msg-links a { flex: 1; text-align: center; padding: 11px 4px; border-radius: 8px; text-decoration: none; color: #fff; font-weight: 700; font-size: 12px; }
   </style>
 </head>
 <body>
@@ -210,6 +213,7 @@
     <div id="tab-log" style="display:none;">
       <div class="log-filter-bar">
         <button class="cat-btn active" id="flt-all" onclick="setLogFilter('ALL', this)"></button>
+        <button class="cat-btn" id="flt-today" onclick="setLogFilter('TODAY', this)"></button>
         <button class="cat-btn" id="flt-order" onclick="setLogFilter('order', this)"></button>
         <button class="cat-btn" id="flt-writeoff" onclick="setLogFilter('writeoff', this)"></button>
         <button class="cat-btn" id="flt-spoilage" onclick="setLogFilter('spoilage', this)"></button>
@@ -220,6 +224,8 @@
     </div>
 
     <div id="tab-set" style="display:none;" class="settings-box">
+      <label id="lbl-hours"></label>
+      <input id="setHours" type="text" />
       <label id="lbl-pin"></label>
       <input id="setPin" type="text" />
       <label id="lbl-pay"></label>
@@ -271,6 +277,7 @@
       <button class="close-btn" onclick="closeCart()">×</button>
     </div>
     <div id="cartItemsList"></div>
+    <button class="btn-secondary" id="clearCartBtn" onclick="clearCart()" style="display:none; margin-top:8px;"></button>
     <div class="order-summary-box" id="orderSummaryBox">
       <div class="order-summary-row"><span id="sumGoodsLabel"></span><span id="sumGoodsVal">0 AMD</span></div>
       <div class="order-summary-row" id="sumWeightRow"><span id="sumWeightLabel"></span><span id="sumWeightVal">0</span></div>
@@ -305,6 +312,7 @@
       </select>
       <div id="orderSavedBanner" class="order-saved-banner"></div>
       <button class="btn-submit" id="confirmOrderBtn" onclick="submitAndOpenMessenger()"></button>
+      <button class="btn-secondary" id="copyOrderBtn" onclick="copyOrderText()" style="display:none;"></button>
       <div class="msg-links">
         <a id="tgLink" href="#" target="_blank" rel="noopener noreferrer" style="background:#0088cc;">Telegram</a>
         <a id="viberLink" href="#" target="_blank" rel="noopener noreferrer" style="background:#7360f2;">Viber</a>
@@ -328,8 +336,15 @@
   let settings = JSON.parse(localStorage.getItem("lavka_settings") || "null") || {
     deliveryPrice: "500", freeDeliveryFrom: "20000", heavyKgThreshold: "5",
     heavyKgFee: "300", farZoneFee: "500", telegram: "", viber: "", whatsapp: "",
+    workingHours: "09:00–20:00",
     paymentInfo: "Idram / Telcell / Card: +374 XX XXXXXX"
   };
+
+  function escapeHtml(str) {
+    return String(str ?? "").replace(/[&<>"']/g, m => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+  }
 
   function saveCart_() {
     localStorage.setItem("lavka_cart", JSON.stringify(cart));
@@ -347,15 +362,16 @@
       writeoff: "🧾 Փակել չեկը", spoilage: "📉 Խոտան",
       thProd: "Ապրանք", thPrice: "Գին", thRem: "Մնացորդ", thAct: "Գործողություն",
       localPhoto: "📷 Ֆոտո (ավտո-սեղմում)՝", addBtn: "➕ Ավելացնել ապրանք", saveSet: "💾 Պահպանել",
-      search: "🔍 Որոնել...", cart: "Զամբյուղ", emptyCart: "Զամբյուղը դատարկ է", modalTitle: "Ձեր պատվերը",
+      search: "🔍 Որոնել...", cart: "Զամբյուղ", clearCart: "🗑 Մաքրել զամբյուղը", emptyCart: "Զամբյուղը դատարկ է", modalTitle: "Ձեր պատվերը",
       sumGoods: "Ապրանքներ՝", sumWeight: "Քաշը՝", sumDel: "Առաքում՝", total: "Ընդամենը՝",
       custName: "Ձեր անունը", custPhone: "Հեռախոս (+374...)", custAddress: "Առաքման հասցե", custComment: "Մեկնաբանություն",
       optDel: "Առաքում", optPick: "Ինքնաբերում (միայն հեռախոս)",
       optZoneCity: "Քաղաք / Իջևան", optZoneFar: "Հեռավոր գոտի",
       optCash: "Կանխիկ", optCard: "Փոխանցում",
-      confirm: "✅ Հաստատել և բացել մեսենջերը", closeCart: "Փակել",
+      confirm: "✅ Հաստատել և բացել մեսենջերը", copyOrder: "📋 Պատճենել պատվերի տեքստը", copied: "✅ Պատճենված է", closeCart: "Փակել",
       inStock: "Պահեստում", outOfStock: "Ավարտվել է", all: "Բոլորը",
-      fltAll: "Բոլորը (30 օր)", fltOrder: "🛒 Պատվերներ", fltWriteoff: "🧾 Դրամարկղ", fltSpoilage: "📉 Խոտան", refreshLog: "🔄 Թարմացնել",
+      fltAll: "Բոլորը (30 օր)", fltToday: "Այսօր", fltOrder: "🛒 Պատվերներ", fltWriteoff: "🧾 Դրամարկղ", fltSpoilage: "📉 Խոտան", refreshLog: "🔄 Թարմացնել",
+      lblHours: "🕒 Աշխատանքային ժամեր",
       lblPin: "🔐 PIN-կոդ (դատարկ թողնել՝ չփոխելու համար)", pinPh: "Նոր PIN",
       lblPay: "💳 Փոխանցման ռեկվիզիտներ", lblDelPrice: "🚚 Բազային առաքում (AMD)",
       lblDelFree: "🎁 Անվճար առաքում սկսած (AMD)", lblHeavyKg: "⚖️ Ծանր բեռի շեմ (կգ)",
@@ -365,8 +381,9 @@
       needPhone: "Մուտքագրեք հեռախոսահամարը", needAddr: "Մուտքագրեք հասցեն",
       needTransferConfirm: "Հաստատեք փոխանցումը", freeDel: "Անվճար",
       freeDelNeed: "Անվճար առաքման համար ավելացրեք ևս",
-      orderSaved: "✅ Պատվերը պահպանված է (սպասում է վճարմանը)։ Սեղմեք մեսենջերի կոճակը։",
-      stOrder: "Նոր (սպասում է վճարմանը)", stSale: "Վաճառք (դրամարկղ)", stSpoilage: "Խոտան",
+      orderSaved: "✅ Պատվերը պահպանված է։ Սեղմեք մեսենջերի կոճակը կամ պատճենեք տեքստը։",
+      stOrder: "Նոր (սպասում է վճարմանը)", stDone: "Կատարված է", stCancel: "Չեղարկված է", stSale: "Վաճառք (դրամարկղ)", stSpoilage: "Խոտան",
+      btnConfirmOrder: "✅ Հանձնված է / Դուրս գրել", btnCancelOrder: "✖ Չեղարկել",
       ops: "Գործարքներ", sales: "Վաճառք", spoilageStat: "Խոտան", pickup: "Ինքնաբերում"
     },
     ru: {
@@ -380,15 +397,16 @@
       writeoff: "🧾 Пробить чек", spoilage: "📉 Брак",
       thProd: "Товар", thPrice: "Цена", thRem: "Остаток", thAct: "Действие",
       localPhoto: "📷 Фото (авто-сжатие):", addBtn: "➕ Добавить товар", saveSet: "💾 Сохранить",
-      search: "🔍 Поиск...", cart: "Корзина", emptyCart: "Корзина пуста", modalTitle: "Ваш заказ",
+      search: "🔍 Поиск...", cart: "Корзина", clearCart: "🗑 Очистить корзину", emptyCart: "Корзина пуста", modalTitle: "Ваш заказ",
       sumGoods: "Товары:", sumWeight: "Вес:", sumDel: "Доставка:", total: "Итого:",
       custName: "Ваше имя", custPhone: "Телефон (+374...)", custAddress: "Адрес доставки", custComment: "Комментарий",
       optDel: "Доставка", optPick: "Самовывоз (только телефон)",
       optZoneCity: "Город / Иджеван", optZoneFar: "Дальняя зона",
       optCash: "Наличные", optCard: "Перевод",
-      confirm: "✅ Подтвердить и открыть мессенджер", closeCart: "Закрыть",
+      confirm: "✅ Подтвердить и открыть мессенджер", copyOrder: "📋 Скопировать текст заказа", copied: "✅ Скопировано", closeCart: "Закрыть",
       inStock: "В наличии", outOfStock: "Закончился", all: "Все",
-      fltAll: "Все (30 дн.)", fltOrder: "🛒 Заказы", fltWriteoff: "🧾 Касса", fltSpoilage: "📉 Брак", refreshLog: "🔄 Обновить",
+      fltAll: "Все (30 дн.)", fltToday: "Сегодня", fltOrder: "🛒 Заказы", fltWriteoff: "🧾 Касса", fltSpoilage: "📉 Брак", refreshLog: "🔄 Обновить",
+      lblHours: "🕒 Часы работы",
       lblPin: "🔐 ПИН-код (оставьте пустым, чтобы не менять)", pinPh: "Новый ПИН",
       lblPay: "💳 Реквизиты для перевода", lblDelPrice: "🚚 Базовая доставка (AMD)",
       lblDelFree: "🎁 Бесплатная доставка от (AMD)", lblHeavyKg: "⚖️ Порог веса (кг)",
@@ -398,8 +416,9 @@
       needPhone: "Укажите телефон", needAddr: "Укажите адрес",
       needTransferConfirm: "Подтвердите перевод", freeDel: "Бесплатно",
       freeDelNeed: "До бесплатной доставки добавьте ещё",
-      orderSaved: "✅ Заказ сохранён (ожидает оплаты). Нажмите кнопку мессенджера ниже.",
-      stOrder: "Новый (ожидает оплаты)", stSale: "Продажа (касса)", stSpoilage: "Брак",
+      orderSaved: "✅ Заказ сохранён. Нажмите кнопку мессенджера или скопируйте текст.",
+      stOrder: "Новый (ожидает оплаты)", stDone: "Выполнен", stCancel: "Отменён", stSale: "Продажа (касса)", stSpoilage: "Брак",
+      btnConfirmOrder: "✅ Выдано / Списать", btnCancelOrder: "✖ Отменить",
       ops: "Операций", sales: "Продажи", spoilageStat: "Брак", pickup: "Самовывоз"
     }
   };
@@ -407,6 +426,8 @@
   function localizeOrderType(typeStr) {
     const t = I18N[lang];
     const s = String(typeStr || "");
+    if (s.includes("Отменён")) return t.stCancel;
+    if (s.includes("Выполнен")) return t.stDone;
     if (s.includes("Брак")) return t.stSpoilage;
     if (s.includes("Продажа")) return t.stSale;
     return t.stOrder;
@@ -418,10 +439,7 @@
     const statusBar = document.getElementById("statusBar");
     if (showLoader) statusBar.style.display = "block";
     try {
-      const qs = isAdminUnlocked && adminPin
-        ? `?orders=1&pin=${encodeURIComponent(adminPin)}&t=${Date.now()}`
-        : `?t=${Date.now()}`;
-      const res = await fetch(`${API_URL}${qs}`);
+      const res = await fetch(`${API_URL}?t=${Date.now()}`);
       const data = await res.json();
       if (data.status === "ok" && Array.isArray(data.products)) {
         products = data.products;
@@ -432,10 +450,10 @@
           localStorage.setItem("lavka_settings", JSON.stringify(settings));
           applySettingsToInputs();
         }
-        if (Array.isArray(data.orders)) monthOrders = data.orders;
         statusBar.style.display = "none";
         renderCategories(); populatePresetCategories(); renderProducts();
-        renderStockTable(); renderMonthOrders(); updateCartUI(); updatePosCalc();
+        renderStockTable(); updateCartUI(); updatePosCalc();
+        if (isAdminUnlocked && adminPin) loadMonthOrders(false);
       } else {
         statusBar.textContent = "Ошибка данных";
       }
@@ -445,6 +463,7 @@
   }
 
   function applySettingsToInputs() {
+    document.getElementById("setHours").value = settings.workingHours || "09:00–20:00";
     document.getElementById("setPin").value = "";
     document.getElementById("setDelPrice").value = settings.deliveryPrice ?? "500";
     document.getElementById("setDelFree").value = settings.freeDeliveryFrom ?? "20000";
@@ -455,7 +474,7 @@
     document.getElementById("setViber").value = settings.viber || "";
     document.getElementById("setWa").value = settings.whatsapp || "";
     document.getElementById("setPay").value = settings.paymentInfo || "";
-    document.getElementById("payHintBox").innerHTML = `💳 <strong>${settings.paymentInfo || ""}</strong>`;
+    document.getElementById("payHintBox").innerHTML = `💳 <strong>${escapeHtml(settings.paymentInfo || "")}</strong>`;
     document.getElementById("posTransferDetails").textContent = `💳 ${settings.paymentInfo || ""}`;
     syncMessengerButtons();
   }
@@ -469,22 +488,24 @@
 
   function applyLanguage() {
     const t = I18N[lang];
+    const hoursStr = settings.workingHours ? ` • ${settings.workingHours}` : "";
     const map = {
-      langBtn: t.langBtn, siteTitle: t.title, siteSub: t.sub, adminToggleBtn: t.adminBtn,
+      langBtn: t.langBtn, siteTitle: t.title, siteSub: t.sub + hoursStr, adminToggleBtn: t.adminBtn,
       backToShopBtn: t.backShop, "t-pos": t.tPos, "t-stock": t.tStock, "t-add": t.tAdd,
       "t-log": t.tLog, "t-set": t.tSet, posHint: t.posHint, posSumLabel: t.posSum,
       "lbl-pos-pay": t.posPay, "lbl-pos-cash": t.posCash, posOptCash: t.posOptCash,
       posOptTransfer: t.posOptTransfer, posChangeLabel: t.posChange,
       posTransferCheckLabel: t.posTransferCheck, writeoffBtn: t.writeoff, spoilageBtn: t.spoilage,
       "th-prod": t.thProd, "th-price": t.thPrice, "th-rem": t.thRem, "th-act": t.thAct,
-      addProdBtn: t.addBtn, saveSetBtn: t.saveSet, modalTitle: t.modalTitle,
+      addProdBtn: t.addBtn, saveSetBtn: t.saveSet, clearCartBtn: t.clearCart, modalTitle: t.modalTitle,
       sumGoodsLabel: t.sumGoods, sumWeightLabel: t.sumWeight, sumDelLabel: t.sumDel,
       sumTotalLabel: t.total, "opt-del": t.optDel, "opt-pick": t.optPick,
       "opt-zone-city": t.optZoneCity, "opt-zone-far": t.optZoneFar,
-      "opt-cash": t.optCash, "opt-card": t.optCard, confirmOrderBtn: t.confirm, closeCartBtn: t.closeCart,
-      "flt-all": t.fltAll, "flt-order": t.fltOrder, "flt-writeoff": t.fltWriteoff,
+      "opt-cash": t.optCash, "opt-card": t.optCard, confirmOrderBtn: t.confirm,
+      copyOrderBtn: t.copyOrder, closeCartBtn: t.closeCart,
+      "flt-all": t.fltAll, "flt-today": t.fltToday, "flt-order": t.fltOrder, "flt-writeoff": t.fltWriteoff,
       "flt-spoilage": t.fltSpoilage, refreshLogBtn: t.refreshLog,
-      "lbl-pin": t.lblPin, "lbl-pay": t.lblPay, "lbl-del-price": t.lblDelPrice,
+      lblHours: t.lblHours, "lbl-pin": t.lblPin, "lbl-pay": t.lblPay, "lbl-del-price": t.lblDelPrice,
       "lbl-del-free": t.lblDelFree, "lbl-heavy-kg": t.lblHeavyKg, "lbl-heavy-fee": t.lblHeavyFee,
       "lbl-far-fee": t.lblFarFee, "lbl-tg": t.lblTg, "lbl-vb": t.lblVb, "lbl-wa": t.lblWa,
       "lbl-messenger-channel": t.lblChannel, pinModalTitle: t.pinTitle, pinSubmitBtn: t.pinBtn
@@ -558,9 +579,9 @@
 
   function renderCategories() {
     const unique = getUniqueCategories();
-    let html = `<button class="cat-btn ${activeCategory === 'ALL' ? 'active' : ''}" onclick="selectCategory('ALL')">${I18N[lang].all} (${products.length})</button>`;
+    let html = `<button class="cat-btn ${activeCategory === 'ALL' ? 'active' : ''}" onclick="selectCategory('ALL')">${escapeHtml(I18N[lang].all)} (${products.length})</button>`;
     unique.forEach((pair, key) => {
-      html += `<button class="cat-btn ${activeCategory === key ? 'active' : ''}" onclick="selectCategory('${key.replace(/'/g, "\\'")}')">${lang === "hy" ? pair.hy : pair.ru}</button>`;
+      html += `<button class="cat-btn ${activeCategory === key ? 'active' : ''}" onclick="selectCategory('${escapeHtml(key)}')">${escapeHtml(lang === "hy" ? pair.hy : pair.ru)}</button>`;
     });
     document.getElementById("categoryBar").innerHTML = html;
   }
@@ -568,7 +589,7 @@
   function populatePresetCategories() {
     const unique = getUniqueCategories();
     let html = `<option value="">--</option>`;
-    unique.forEach((pair, key) => { html += `<option value="${key}">${pair.hy} / ${pair.ru}</option>`; });
+    unique.forEach((pair, key) => { html += `<option value="${escapeHtml(key)}">${escapeHtml(pair.hy)} / ${escapeHtml(pair.ru)}</option>`; });
     document.getElementById("presetCatSelect").innerHTML = html;
   }
 
@@ -588,25 +609,35 @@
     });
 
     document.getElementById("productGrid").innerHTML = filtered.map(p => {
-      const name = lang === "hy" ? (p.name_hy || p.name_ru) : (p.name_ru || p.name_hy);
+      const name = escapeHtml(lang === "hy" ? (p.name_hy || p.name_ru) : (p.name_ru || p.name_hy));
       const qty = cart[p.id] || 0;
       const isKg = p.unit === "кг";
       const step = isKg ? 0.1 : 1;
       const unitLabel = lang === "hy" ? (isKg ? "կգ" : "հատ") : p.unit;
       const stockNum = Number(p.stock) || 0;
+      const safeId = escapeHtml(p.id);
+      const safeImg = escapeHtml(p.image || NO_IMG);
+      const quickHtml = isKg && stockNum > 0
+        ? `<div class="quick-weights">
+             <button class="q-btn" onclick="setExactQty('${safeId}', 0.5)">0.5</button>
+             <button class="q-btn" onclick="setExactQty('${safeId}', 1)">1</button>
+             <button class="q-btn" onclick="setExactQty('${safeId}', 2)">2</button>
+           </div>`
+        : "";
       return `
         <div class="card ${stockNum <= 0 ? 'out-of-stock' : ''}">
-          <img src="${p.image || NO_IMG}" alt="${name}" loading="lazy" onerror="this.onerror=null;this.src='${NO_IMG}';">
+          <img src="${safeImg}" alt="${name}" loading="lazy" onerror="this.onerror=null;this.src='${NO_IMG}';">
           <div class="card-body">
             <div>
               <div class="card-title">${name}</div>
-              <div class="card-stock">${stockNum > 0 ? `${I18N[lang].inStock}: ${stockNum} ${unitLabel}` : I18N[lang].outOfStock}</div>
-              <div class="card-price">${p.price} AMD / ${unitLabel}</div>
+              <div class="card-stock">${stockNum > 0 ? `${escapeHtml(I18N[lang].inStock)}: ${stockNum} ${escapeHtml(unitLabel)}` : escapeHtml(I18N[lang].outOfStock)}</div>
+              <div class="card-price">${Number(p.price) || 0} AMD / ${escapeHtml(unitLabel)}</div>
             </div>
+            ${quickHtml}
             <div class="qty-controls">
-              <button class="qty-btn minus" onclick="changeQty('${p.id}', -${step})">−</button>
-              <input type="number" step="${step}" min="0" max="${stockNum}" class="qty-input" id="qty-inp-${p.id}" value="${qty}" onchange="setExactQty('${p.id}', this.value)">
-              <button class="qty-btn" onclick="changeQty('${p.id}', ${step})">+</button>
+              <button class="qty-btn minus" onclick="changeQty('${safeId}', -${step})">−</button>
+              <input type="number" step="${step}" min="0" max="${stockNum}" class="qty-input" id="qty-inp-${safeId}" value="${qty}" onchange="setExactQty('${safeId}', this.value)">
+              <button class="qty-btn" onclick="changeQty('${safeId}', ${step})">+</button>
             </div>
           </div>
         </div>`;
@@ -619,6 +650,7 @@
     const prod = products.find(p => String(p.id) === String(id));
     const maxStock = prod ? (Number(prod.stock) || 0) : 9999;
     let val = Math.max(0, +(parseFloat(rawVal) || 0).toFixed(3));
+    if (!Number.isFinite(val)) val = 0;
     if (val > maxStock) val = maxStock;
     if (val === 0) delete cart[id]; else cart[id] = val;
     saveCart_();
@@ -628,6 +660,7 @@
   }
 
   function removeFromCart(id) { delete cart[id]; saveCart_(); updateCartUI(); openCart(); }
+  function clearCart() { cart = {}; saveCart_(); updateCartUI(); openCart(); }
 
   function getCartDetails() {
     let goodsTotal = 0, count = 0, totalKg = 0;
@@ -770,14 +803,31 @@
   function openCart() {
     document.getElementById("orderSavedBanner").style.display = "none";
     const { items } = getCartDetails();
+    document.getElementById("clearCartBtn").style.display = items.length ? "block" : "none";
     document.getElementById("cartItemsList").innerHTML = items.length === 0
-      ? `<p style="color:#6b7280; padding:10px 0;">${I18N[lang].emptyCart}</p>`
-      : items.map(i => `<div class="cart-item"><span>${lang === "hy" ? (i.name_hy || i.name_ru) : (i.name_ru || i.name_hy)} (${i.qty} ${i.unit})</span><div><strong>${i.sum} AMD</strong> <button class="cart-item-del" onclick="removeFromCart('${i.id}')">×</button></div></div>`).join("");
+      ? `<p style="color:#6b7280; padding:10px 0;">${escapeHtml(I18N[lang].emptyCart)}</p>`
+      : items.map(i => {
+          const n = escapeHtml(lang === "hy" ? (i.name_hy || i.name_ru) : (i.name_ru || i.name_hy));
+          return `<div class="cart-item"><span>${n} (${Number(i.qty)} ${escapeHtml(i.unit)})</span><div><strong>${Number(i.sum)} AMD</strong> <button class="cart-item-del" onclick="removeFromCart('${escapeHtml(i.id)}')">×</button></div></div>`;
+        }).join("");
     togglePayHint(); updateCartModalTotals();
     document.getElementById("cartModal").classList.add("open");
   }
 
   function closeCart() { document.getElementById("cartModal").classList.remove("open"); }
+
+  async function copyOrderText() {
+    if (!lastOrderMsgText) return;
+    try {
+      await navigator.clipboard.writeText(lastOrderMsgText);
+      const btn = document.getElementById("copyOrderBtn");
+      const prev = btn.textContent;
+      btn.textContent = I18N[lang].copied;
+      setTimeout(() => { btn.textContent = prev; }, 1600);
+    } catch (_) {
+      alert(lastOrderMsgText);
+    }
+  }
 
   async function submitAndOpenMessenger() {
     if (isSubmitting) return;
@@ -800,6 +850,7 @@
       action: "order",
       customerName: document.getElementById("custName").value.trim(),
       phone, delivery,
+      zone: document.getElementById("deliveryZone").value,
       zoneLabel: delivery === "Доставка" ? (document.getElementById("deliveryZone").value === "far" ? "Дальняя зона" : "Город / Иджеван") : "",
       address: delivery === "Доставка" ? address : "",
       comment: document.getElementById("custComment").value.trim(),
@@ -811,6 +862,7 @@
     const banner = document.getElementById("orderSavedBanner");
     banner.textContent = I18N[lang].orderSaved;
     banner.style.display = "block";
+    document.getElementById("copyOrderBtn").style.display = "block";
     window.open(buildMessengerUrl(document.getElementById("messengerChannel").value, msgText), "_blank", "noopener,noreferrer");
   }
 
@@ -855,7 +907,7 @@
         deliveryInfo: payload.delivery === "Доставка" ? `Доставка: ${payload.address}` : "Самовывоз",
         comment: payload.comment || "-", payment: payload.payment || "-",
         summary: payload.items.map(i => `${i.name_ru || i.name_hy} (${i.qty} ${i.unit})`).join(", "),
-        deliveryCost: payload.deliveryCost || 0, total: payload.total || 0
+        deliveryCost: payload.deliveryCost || 0, total: Number(data.total ?? payload.total) || 0
       });
       cart = {}; saveCart_(); updateCartUI(); renderProducts(); renderStockTable(); renderMonthOrders();
       return true;
@@ -876,7 +928,11 @@
   async function loadMonthOrders(showAlert = false) {
     if (!isAdminUnlocked || !adminPin) return;
     try {
-      const res = await fetch(`${API_URL}?orders=1&pin=${encodeURIComponent(adminPin)}&t=${Date.now()}`);
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "get_orders", pin: adminPin })
+      });
       const data = await res.json();
       if (data.status === "ok" && Array.isArray(data.orders)) {
         monthOrders = data.orders;
@@ -888,39 +944,84 @@
     }
   }
 
+  function isTodayOrder_(dateStr) {
+    const now = new Date();
+    const d = String(dateStr || "");
+    const pad = n => String(n).padStart(2, "0");
+    return d.startsWith(`${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()}`);
+  }
+
+  async function changeOrderStatus(rowIndex, actionName) {
+    if (!rowIndex || !isAdminUnlocked) return;
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: actionName, rowIndex, pin: adminPin })
+    });
+    const data = await res.json();
+    if (!data || data.status !== "ok") return alert("Ошибка: " + (data?.message || ""));
+    await init(false);
+  }
+
   function renderMonthOrders() {
     const filtered = monthOrders.filter(o => {
       if (logFilter === "ALL") return true;
-      if (logFilter === "order") return o.type.includes("Новый") || o.type.includes("Заказ");
+      if (logFilter === "TODAY") return isTodayOrder_(o.date);
+      if (logFilter === "order") return o.type.includes("Новый") || o.type.includes("Заказ") || o.type.includes("Выполнен") || o.type.includes("Отменён");
       if (logFilter === "writeoff") return o.type.includes("Продажа");
       if (logFilter === "spoilage") return o.type.includes("Брак");
       return true;
     });
     let salesSum = 0, spoilageSum = 0;
-    filtered.forEach(o => { if (o.type.includes("Брак")) spoilageSum += Number(o.total) || 0; else if (o.type.includes("Продажа")) salesSum += Number(o.total) || 0; });
-    document.getElementById("logStatsBox").innerHTML = `<span>${I18N[lang].ops}: <strong>${filtered.length}</strong></span><span>${I18N[lang].sales}: <strong>${salesSum} AMD</strong></span><span>${I18N[lang].spoilageStat}: <strong>${spoilageSum} AMD</strong></span>`;
+    filtered.forEach(o => {
+      if (o.type.includes("Отменён")) return;
+      if (o.type.includes("Брак")) spoilageSum += Number(o.total) || 0;
+      else if (o.type.includes("Продажа") || o.type.includes("Выполнен")) salesSum += Number(o.total) || 0;
+    });
+    document.getElementById("logStatsBox").innerHTML = `<span>${escapeHtml(I18N[lang].ops)}: <strong>${filtered.length}</strong></span><span>${escapeHtml(I18N[lang].sales)}: <strong>${salesSum} AMD</strong></span><span>${escapeHtml(I18N[lang].spoilageStat)}: <strong>${spoilageSum} AMD</strong></span>`;
     document.getElementById("monthOrdersList").innerHTML = filtered.length === 0
       ? `<p style="color:var(--muted); font-size:13px;">—</p>`
-      : filtered.map(o => `<div class="log-card"><div style="display:flex; justify-content:space-between; font-weight:700;"><span>${localizeOrderType(o.type)} • ${o.date}</span><span>${o.total} AMD</span></div><div style="color:#374151; margin-top:2px;">${o.summary}</div><div style="color:var(--muted); margin-top:2px;">${o.customerName} (${o.phone}) • ${o.deliveryInfo} • ${o.payment}</div></div>`).join("");
+      : filtered.map(o => {
+          const canAct = o.rowIndex && o.type.includes("Новый");
+          const actionsHtml = canAct
+            ? `<div class="log-actions">
+                 <button class="btn-sm" onclick="changeOrderStatus(${o.rowIndex}, 'confirm_order')">${escapeHtml(I18N[lang].btnConfirmOrder)}</button>
+                 <button class="btn-sm btn-del" onclick="changeOrderStatus(${o.rowIndex}, 'cancel_order')">${escapeHtml(I18N[lang].btnCancelOrder)}</button>
+               </div>`
+            : "";
+          return `<div class="log-card">
+            <div style="display:flex; justify-content:space-between; font-weight:700;"><span>${escapeHtml(localizeOrderType(o.type))} • ${escapeHtml(o.date)}</span><span>${Number(o.total) || 0} AMD</span></div>
+            <div style="color:#374151; margin-top:2px;">${escapeHtml(o.summary)}</div>
+            <div style="color:var(--muted); margin-top:2px;">${escapeHtml(o.customerName)} (${escapeHtml(o.phone)}) • ${escapeHtml(o.deliveryInfo)} • ${escapeHtml(o.payment)}</div>
+            ${actionsHtml}
+          </div>`;
+        }).join("");
   }
 
   function renderStockTable() {
-    document.getElementById("stockTableBody").innerHTML = products.map(p => `
+    document.getElementById("stockTableBody").innerHTML = products.map(p => {
+      const safeId = escapeHtml(p.id);
+      return `
       <tr>
-        <td>${lang === "hy" ? (p.name_hy || p.name_ru) : (p.name_ru || p.name_hy)}</td>
-        <td>${p.price} AMD</td>
-        <td><input type="number" step="0.1" class="stock-input" id="stk-${p.id}" value="${p.stock}"> ${p.unit}</td>
-        <td style="white-space:nowrap;"><button class="btn-sm" onclick="saveStock('${p.id}')">OK</button><button class="btn-sm btn-del" onclick="deleteProduct('${p.id}')">🗑</button></td>
-      </tr>`).join("");
+        <td>${escapeHtml(lang === "hy" ? (p.name_hy || p.name_ru) : (p.name_ru || p.name_hy))}</td>
+        <td><input type="number" min="0" class="stock-input" id="prc-${safeId}" value="${Number(p.price) || 0}"></td>
+        <td><input type="number" step="0.1" min="0" class="stock-input" id="stk-${safeId}" value="${Number(p.stock) || 0}"> ${escapeHtml(p.unit)}</td>
+        <td style="white-space:nowrap;"><button class="btn-sm" onclick="saveProductRow('${safeId}')">OK</button><button class="btn-sm btn-del" onclick="deleteProduct('${safeId}')">🗑</button></td>
+      </tr>`;
+    }).join("");
   }
 
-  async function saveStock(id) {
-    const val = Math.max(0, Number(document.getElementById("stk-" + id).value) || 0);
+  async function saveProductRow(id) {
+    const price = Math.max(0, Number(document.getElementById("prc-" + id).value) || 0);
+    const stock = Math.max(0, Number(document.getElementById("stk-" + id).value) || 0);
     const prod = products.find(p => String(p.id) === String(id));
-    const res = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "update_stock", id, stock: val, pin: adminPin }) });
+    const res = await fetch(API_URL, {
+      method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "update_product", product: { id, price, stock }, pin: adminPin })
+    });
     const data = await res.json();
     if (!data || data.status !== "ok") return alert("Ошибка");
-    if (prod) prod.stock = val;
+    if (prod) { prod.price = price; prod.stock = stock; }
     renderProducts(); alert("✅ OK!");
   }
 
@@ -993,6 +1094,7 @@
   async function saveSettings() {
     const newPin = document.getElementById("setPin").value.trim();
     const updated = {
+      workingHours: document.getElementById("setHours").value.trim() || "09:00–20:00",
       deliveryPrice: document.getElementById("setDelPrice").value.trim() || "0",
       freeDeliveryFrom: document.getElementById("setDelFree").value.trim() || "0",
       heavyKgThreshold: document.getElementById("setHeavyKg").value.trim() || "0",
@@ -1009,7 +1111,7 @@
     settings = updated;
     if (newPin) { adminPin = newPin; sessionStorage.setItem("lavka_pin", newPin); }
     localStorage.setItem("lavka_settings", JSON.stringify(settings));
-    applySettingsToInputs(); alert("✅ OK!");
+    applySettingsToInputs(); applyLanguage(); alert("✅ OK!");
   }
 
   init();
