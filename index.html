@@ -346,6 +346,47 @@
     }[m]));
   }
 
+  function cleanCatText(str) {
+    return String(str || "").replace(/[\u200B-\u200D\uFEFF]/g, "").replace(/\s+/g, " ").trim();
+  }
+
+  function normalizeCatKey(p) {
+    const ru = cleanCatText(p.category_ru).toLowerCase();
+    const hy = cleanCatText(p.category_hy).toLowerCase();
+    return hy || ru;
+  }
+
+  function getUniqueCategories() {
+    const unique = new Map();
+    const ruToKey = new Map();
+    products.forEach(p => {
+      const hy = cleanCatText(p.category_hy);
+      const ru = cleanCatText(p.category_ru);
+      const ruLow = ru.toLowerCase();
+      const hyLow = hy.toLowerCase();
+      let key = hyLow || ruLow;
+      if (!key) return;
+
+      if (ruLow && ruToKey.has(ruLow)) {
+        key = ruToKey.get(ruLow);
+      } else if (ruLow) {
+        ruToKey.set(ruLow, key);
+      }
+
+      if (!unique.has(key)) {
+        unique.set(key, { hy: hy || ru, ru: ru || hy });
+      }
+    });
+    return { unique, ruToKey };
+  }
+
+  function getProductCategoryKey(p, ruToKey) {
+    const ruLow = cleanCatText(p.category_ru).toLowerCase();
+    const hyLow = cleanCatText(p.category_hy).toLowerCase();
+    if (ruLow && ruToKey && ruToKey.has(ruLow)) return ruToKey.get(ruLow);
+    return hyLow || ruLow;
+  }
+
   function saveCart_() {
     localStorage.setItem("lavka_cart", JSON.stringify(cart));
   }
@@ -431,6 +472,24 @@
     if (s.includes("Брак")) return t.stSpoilage;
     if (s.includes("Продажа")) return t.stSale;
     return t.stOrder;
+  }
+
+  function getYerevanTodayPrefix_() {
+    const parts = new Intl.DateTimeFormat("ru-RU", {
+      timeZone: "Asia/Yerevan",
+      day: "2-digit", month: "2-digit", year: "numeric"
+    }).formatToParts(new Date());
+    const map = {};
+    parts.forEach(p => { map[p.type] = p.value; });
+    return `${map.day}.${map.month}.${map.year}`;
+  }
+
+  function getYerevanNowStr_() {
+    return new Intl.DateTimeFormat("ru-RU", {
+      timeZone: "Asia/Yerevan",
+      day: "2-digit", month: "2-digit", year: "numeric",
+      hour: "2-digit", minute: "2-digit", second: "2-digit"
+    }).format(new Date());
   }
 
   async function init(showLoader = true) {
@@ -567,18 +626,9 @@
     if (tab === "log") renderMonthOrders();
   }
 
-  function normalizeCatKey(p) { return String(p.category_hy || p.category_ru || "").trim().toLowerCase(); }
-  function getUniqueCategories() {
-    const unique = new Map();
-    products.forEach(p => {
-      const key = normalizeCatKey(p);
-      if (key && !unique.has(key)) unique.set(key, { hy: String(p.category_hy || p.category_ru || "").trim(), ru: String(p.category_ru || p.category_hy || "").trim() });
-    });
-    return unique;
-  }
-
   function renderCategories() {
-    const unique = getUniqueCategories();
+    const { unique } = getUniqueCategories();
+    if (activeCategory !== "ALL" && !unique.has(activeCategory)) activeCategory = "ALL";
     let html = `<button class="cat-btn ${activeCategory === 'ALL' ? 'active' : ''}" onclick="selectCategory('ALL')">${escapeHtml(I18N[lang].all)} (${products.length})</button>`;
     unique.forEach((pair, key) => {
       html += `<button class="cat-btn ${activeCategory === key ? 'active' : ''}" onclick="selectCategory('${escapeHtml(key)}')">${escapeHtml(lang === "hy" ? pair.hy : pair.ru)}</button>`;
@@ -587,23 +637,25 @@
   }
 
   function populatePresetCategories() {
-    const unique = getUniqueCategories();
+    const { unique } = getUniqueCategories();
     let html = `<option value="">--</option>`;
     unique.forEach((pair, key) => { html += `<option value="${escapeHtml(key)}">${escapeHtml(pair.hy)} / ${escapeHtml(pair.ru)}</option>`; });
     document.getElementById("presetCatSelect").innerHTML = html;
   }
 
   function applyPresetCat() {
-    const pair = getUniqueCategories().get(document.getElementById("presetCatSelect").value);
+    const { unique } = getUniqueCategories();
+    const pair = unique.get(document.getElementById("presetCatSelect").value);
     if (pair) { document.getElementById("newCatHy").value = pair.hy; document.getElementById("newCatRu").value = pair.ru; }
   }
 
   function selectCategory(cat) { activeCategory = cat; renderCategories(); renderProducts(); }
 
   function renderProducts() {
+    const { ruToKey } = getUniqueCategories();
     const q = document.getElementById("searchInput").value.trim().toLowerCase();
     const filtered = products.filter(p => {
-      const matchCat = activeCategory === "ALL" || normalizeCatKey(p) === activeCategory;
+      const matchCat = activeCategory === "ALL" || getProductCategoryKey(p, ruToKey) === activeCategory;
       const matchSearch = !q || String(p.name_ru || "").toLowerCase().includes(q) || String(p.name_hy || "").toLowerCase().includes(q);
       return matchCat && matchSearch;
     });
@@ -901,7 +953,7 @@
         });
       }
       monthOrders.unshift({
-        date: new Date().toLocaleString("ru-RU"),
+        date: data.date || getYerevanNowStr_(),
         type: payload.action === "order" ? "Новый (ожидает оплаты)" : (payload.action === "writeoff" ? "Продажа (касса)" : "Брак / Списание"),
         customerName: payload.customerName || "-", phone: payload.phone || "-",
         deliveryInfo: payload.delivery === "Доставка" ? `Доставка: ${payload.address}` : "Самовывоз",
@@ -945,10 +997,7 @@
   }
 
   function isTodayOrder_(dateStr) {
-    const now = new Date();
-    const d = String(dateStr || "");
-    const pad = n => String(n).padStart(2, "0");
-    return d.startsWith(`${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()}`);
+    return String(dateStr || "").trim().startsWith(getYerevanTodayPrefix_());
   }
 
   async function changeOrderStatus(rowIndex, actionName) {
@@ -1071,8 +1120,8 @@
   async function addNewProduct() {
     const product = {
       id: "item-" + Date.now(),
-      category_hy: document.getElementById("newCatHy").value.trim() || "Այլ",
-      category_ru: document.getElementById("newCatRu").value.trim() || "Другое",
+      category_hy: cleanCatText(document.getElementById("newCatHy").value) || "Այլ",
+      category_ru: cleanCatText(document.getElementById("newCatRu").value) || "Другое",
       name_hy: document.getElementById("newNameHy").value.trim(),
       name_ru: document.getElementById("newNameRu").value.trim(),
       price: Math.max(0, Number(document.getElementById("newPrice").value) || 0),
