@@ -356,35 +356,54 @@
     return hy || ru;
   }
 
-  function getUniqueCategories() {
+  function buildCategoryMaps_() {
     const unique = new Map();
     const ruToKey = new Map();
+    const hyToKey = new Map();
+
     products.forEach(p => {
       const hy = cleanCatText(p.category_hy);
       const ru = cleanCatText(p.category_ru);
       const ruLow = ru.toLowerCase();
       const hyLow = hy.toLowerCase();
-      let key = hyLow || ruLow;
-      if (!key) return;
+      if (!hyLow && !ruLow) return;
 
+      let key = "";
       if (ruLow && ruToKey.has(ruLow)) {
         key = ruToKey.get(ruLow);
-      } else if (ruLow) {
-        ruToKey.set(ruLow, key);
+      } else if (hyLow && hyToKey.has(hyLow)) {
+        key = hyToKey.get(hyLow);
+      } else {
+        key = ruLow || hyLow;
       }
+
+      if (ruLow && !ruToKey.has(ruLow)) ruToKey.set(ruLow, key);
+      if (hyLow && !hyToKey.has(hyLow)) hyToKey.set(hyLow, key);
 
       if (!unique.has(key)) {
         unique.set(key, { hy: hy || ru, ru: ru || hy });
+      } else {
+        const existing = unique.get(key);
+        if (!existing.hy && hy) existing.hy = hy;
+        if (!existing.ru && ru) existing.ru = ru;
       }
     });
-    return { unique, ruToKey };
+
+    return { unique, ruToKey, hyToKey };
   }
 
-  function getProductCategoryKey(p, ruToKey) {
+  function getUniqueCategories() {
+    return buildCategoryMaps_();
+  }
+
+  function getProductCategoryKey(p, catMaps) {
     const ruLow = cleanCatText(p.category_ru).toLowerCase();
     const hyLow = cleanCatText(p.category_hy).toLowerCase();
-    if (ruLow && ruToKey && ruToKey.has(ruLow)) return ruToKey.get(ruLow);
-    return hyLow || ruLow;
+    if (catMaps) {
+      if (ruLow && catMaps.ruToKey && catMaps.ruToKey.has(ruLow)) return catMaps.ruToKey.get(ruLow);
+      if (hyLow && catMaps.hyToKey && catMaps.hyToKey.has(hyLow)) return catMaps.hyToKey.get(hyLow);
+    }
+    return ruLow || hyLow;
   }
 
   function saveCart_() {
@@ -638,8 +657,19 @@
 
   function populatePresetCategories() {
     const { unique } = getUniqueCategories();
+    const curHy = cleanCatText(document.getElementById("newCatHy").value).toLowerCase();
+    const curRu = cleanCatText(document.getElementById("newCatRu").value).toLowerCase();
+    let selectedKey = "";
+    unique.forEach((pair, key) => {
+      if ((curRu && pair.ru.toLowerCase() === curRu) || (curHy && pair.hy.toLowerCase() === curHy)) {
+        selectedKey = key;
+      }
+    });
     let html = `<option value="">--</option>`;
-    unique.forEach((pair, key) => { html += `<option value="${escapeHtml(key)}">${escapeHtml(pair.hy)} / ${escapeHtml(pair.ru)}</option>`; });
+    unique.forEach((pair, key) => {
+      const sel = key === selectedKey ? " selected" : "";
+      html += `<option value="${escapeHtml(key)}"${sel}>${escapeHtml(pair.hy)} / ${escapeHtml(pair.ru)}</option>`;
+    });
     document.getElementById("presetCatSelect").innerHTML = html;
   }
 
@@ -652,10 +682,10 @@
   function selectCategory(cat) { activeCategory = cat; renderCategories(); renderProducts(); }
 
   function renderProducts() {
-    const { ruToKey } = getUniqueCategories();
+    const catMaps = getUniqueCategories();
     const q = document.getElementById("searchInput").value.trim().toLowerCase();
     const filtered = products.filter(p => {
-      const matchCat = activeCategory === "ALL" || getProductCategoryKey(p, ruToKey) === activeCategory;
+      const matchCat = activeCategory === "ALL" || getProductCategoryKey(p, catMaps) === activeCategory;
       const matchSearch = !q || String(p.name_ru || "").toLowerCase().includes(q) || String(p.name_hy || "").toLowerCase().includes(q);
       return matchCat && matchSearch;
     });
@@ -1118,10 +1148,28 @@
   }
 
   async function addNewProduct() {
+    let catHy = cleanCatText(document.getElementById("newCatHy").value);
+    let catRu = cleanCatText(document.getElementById("newCatRu").value);
+    const presetKey = document.getElementById("presetCatSelect").value;
+    if (presetKey) {
+      const { unique } = getUniqueCategories();
+      const pair = unique.get(presetKey);
+      if (pair) {
+        if (!catHy) catHy = pair.hy;
+        if (!catRu) catRu = pair.ru;
+      }
+    }
+    const { ruToKey, hyToKey, unique } = getUniqueCategories();
+    const matchedKey = (catRu && ruToKey.get(catRu.toLowerCase())) || (catHy && hyToKey.get(catHy.toLowerCase()));
+    if (matchedKey && unique.has(matchedKey)) {
+      const canonical = unique.get(matchedKey);
+      catHy = canonical.hy || catHy;
+      catRu = canonical.ru || catRu;
+    }
     const product = {
       id: "item-" + Date.now(),
-      category_hy: cleanCatText(document.getElementById("newCatHy").value) || "Այլ",
-      category_ru: cleanCatText(document.getElementById("newCatRu").value) || "Другое",
+      category_hy: catHy || "Այլ",
+      category_ru: catRu || "Другое",
       name_hy: document.getElementById("newNameHy").value.trim(),
       name_ru: document.getElementById("newNameRu").value.trim(),
       price: Math.max(0, Number(document.getElementById("newPrice").value) || 0),
